@@ -71,6 +71,7 @@
 // #include "editaveis/dedicatoria.typ"
 // #include "editaveis/agradecimentos.typ"
 // #include "editaveis/epigrafe.typ"
+#include "editaveis/declaracao_ia.typ"
 #include "editaveis/resumo.typ"
 #include "editaveis/abstract.typ"
 

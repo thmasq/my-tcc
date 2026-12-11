@@ -98,7 +98,7 @@
 
 #let abstract(
   titulo: "Abstract",
-  palavras-chave-rotulo: "Key-words",
+  palavras-chave-rotulo: "Keywords",
   palavras-chave: none,
   body,
 ) = resumo(

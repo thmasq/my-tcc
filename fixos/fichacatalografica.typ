@@ -38,7 +38,7 @@
 
       // Nome do autor
       #autor \
-      #h(0.5cm)#titulo/ #autor. – #local, #(data)- \
+      #h(0.5cm)#titulo / #autor. – #local, #data. \
       #h(0.5cm)#context {
         let total = counter(page).final().first()
         let last-loc = query(<abnt-last-page>)
@@ -61,7 +61,7 @@
             if i > 0 { linebreak() }
             linha
           }
-        } else { instituicao } , #data.
+        } else { instituicao }, #data.
       ]
 
       #v(4pt)
