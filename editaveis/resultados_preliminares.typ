@@ -8,7 +8,7 @@
 
 = Resultados Preliminares e Próximos Passos <cap:resultados>
 
-Este capítulo apresenta os resultados obtidos na primeira etapa do trabalho, estruturados em três frentes: a auditoria e correção de defeitos de concorrência no cliente serial da _Unreal Engine_ 5.4.4, o diagnóstico experimental em bancada do enlace Bluetooth atual da plataforma V-FES-Cycling e um estudo exploratório com uma ponte sem fio baseada em `nRF52840` utilizada como referência comparativa de desempenho. A partir dessas medições, delineia-se uma estratégia incremental de intervenção orientada por evidências e delimitam-se as limitações e atividades planejadas para o TCC 2.
+Este capítulo apresenta os resultados obtidos na primeira etapa do trabalho, estruturados em três frentes: a auditoria e correção de defeitos de concorrência no cliente serial da _Unreal Engine_ 5.4.4, o diagnóstico experimental em bancada do enlace Bluetooth atual da plataforma V-FES-Cycling e um estudo exploratório com uma ponte sem fio baseada em `nRF52840` utilizada como referência comparativa de desempenho. A partir dessas medições, delineia-se uma estratégia incremental de intervenção orientada por evidências e delimitam-se as limitações e as atividades planejadas para a continuidade deste trabalho.
 
 == Auditoria e Correção de Concorrência no Componente Serial da Unreal Engine 5 <sec-auditoria-ue5>
 
@@ -25,7 +25,7 @@ A inspeção do código revelou seis defeitos de concorrência, sincronização 
 
 Um _patch_ corretivo foi implementado e aplicado antes da etapa comparativa em bancada. O _mutex_ (`SerialLock`, encapsulado em `TSharedRef<FSerialPortState>`) foi restrito à proteção do _handle_ da porta serial nas _threads_ de segundo plano. Essas _threads_ passaram a extrair os registradores em um vetor local (`ExtractReadRegisters`) e a transferi-lo via `MoveTemp` para a `GameThread`, onde ocorrem a atualização de `InputRegisters` e `HoldingRegisters` e o disparo de `OnInputRegisterRead.Broadcast()`, sem disputa de bloqueio. Uma _flag_ atômica (`bInputReadInFlight`) descarta disparos sobrepostos do temporizador, o fechamento da porta passou a utilizar `CancelIoEx`, e `SendRequestInternal` executa `PurgeComm(..., PURGE_RXCLEAR)` antes da escrita e efetua a leitura sem `Sleep(0.001f)`, com _timeouts_ inteiros (#raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) e #raw("ResponseTimeoutMs = " + str(c.resp_timeout_ms))).
 
-Em teste qualitativo na _Unreal Engine_ conduzido em conjunto com o autor original da plataforma @sousa2026, o _patch_ eliminou os picos visíveis de latência e os saltos bruscos na posição das pernas do avatar. Conclui-se que a parcela mais perceptível dos engasgos relatados tinha origem no _software_ de comunicação do computador. A quantificação objetiva do impacto em `FrameTime` dentro do motor gráfico permanece como etapa planejada para o TCC 2; os experimentos a seguir medem o atraso remanescente imposto pelo enlace sem fio após essa correção.
+Em teste qualitativo na _Unreal Engine_ conduzido em conjunto com o autor original da plataforma @sousa2026, o _patch_ eliminou os picos visíveis de latência e os saltos bruscos na posição das pernas do avatar. Conclui-se que a parcela mais perceptível dos engasgos relatados tinha origem no _software_ de comunicação do computador. A quantificação objetiva do impacto em `FrameTime` dentro do motor gráfico permanece entre as atividades planejadas para a continuidade do trabalho; os experimentos a seguir medem o atraso remanescente imposto pelo enlace sem fio após essa correção.
 
 == Diagnóstico Experimental do Sistema Atual (Experimento I) <sec-res-exp1>
 
@@ -127,7 +127,7 @@ A @tab-legado consolida a decomposição estatística dos #fmt(leg.total_rtt.n, 
           .flatten(),
       )
       #fonte(
-        [Elaborado pelo autor (2026), a partir dos vetores brutos de `legacy.npz` (`scripts/legacy_latency_bench.py`). IC~95% calculado como $plus.minus 1,96 dot s / sqrt(n)$.],
+        [Elaborado pelo autor (2026), a partir dos vetores brutos de `legacy.npz` (`scripts/legacy_latency_bench.py`). IC~95% calculado como $plus.minus "1,96" dot s / sqrt(n)$.],
       )
     ],
   ) <tab-legado>
@@ -138,7 +138,7 @@ A @tab-legado consolida a decomposição estatística dos #fmt(leg.total_rtt.n, 
   caption: [Sequência temporal de eventos e médias aferidas no Experimento I (`bt_total_us` $= #fmt(der.leg_bt_spaced_ms) " ms"$ como parcela externa à placa; subdivisão #fmt(leg.bt_spp_air.mean / 1000.0) / #fmt(leg.rx_frame_span.mean / 1000.0)~ms aproximada)],
   [
     #set text(size: 8.5pt)
-    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt)
+    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt, justify: false)
     #diagram(
       spacing: (1.7cm, 0.55cm),
       node-stroke: 0.65pt,
@@ -272,7 +272,7 @@ A @tab-legado consolida a decomposição estatística dos #fmt(leg.total_rtt.n, 
           #set align(center)
           *UART5 #c.uart_baud* (PD2↓ / `CH0`)\
           `uart_req_wire_us`: #fmt(leg.uart_req_wire.mean)~µs\
-          `t_CH0, start` $arrow.r$ `stop` + Idle (#c.mb_req_bytes~B)
+          `t_CH0, start` $arrow.r$ `stop` (#c.mb_req_bytes~B)
         ],
       ),
       edge(
@@ -312,12 +312,12 @@ A @tab-legado consolida a decomposição estatística dos #fmt(leg.total_rtt.n, 
 
 O processamento interno no `STM32F765` não constitui gargalo: o microcontrolador respondeu em média em $#fmt(leg.stm32_turnaround.mean) plus.minus #fmt(ic95(leg.stm32_turnaround))$~µs (mediana de #fmt(leg.stm32_turnaround.med)~µs e máximo de #fmt(leg.stm32_turnaround.max)~µs), o que representa #fmt(der.leg_stm32_pct)% do RTT total. Descontados os #fmt(der.uart_byte_us)~µs necessários para a detecção de linha ociosa do DMA, o laço principal (`FesCyclingLoop`) e o cálculo do `CRC16` consumiram em média #fmt(der.leg_stm32_loop_us)~µs.
 
-A medição simultânea dos períodos de byte nos dois fios da `UART5` validou o decodificador e revelou um desvio de frequência na placa do triciclo. Em `CH0` (`PD2`), os #c.mb_req_bytes~bytes transmitidos pelo `HC-05` duraram #fmt(leg.uart_req_wire.mean)~µs, com período médio entre _start bits_ de $#fmt(leg.pd2_byte_period.mean) plus.minus #fmt(ic95(leg.pd2_byte_period))$~µs ($s < 0,005$~µs, compatível com a quantização de $plus.minus 1$ amostra de #fmt(der.t_la_ns)~ns a #fmt(c.f_la_mhz, digits: 1)~MHz), correspondendo a #fmt(der.pd2_baud, digits: 1)~baud (erro de $#fmt-signed(der.pd2_baud_err_pct, digits: 3)%$ frente aos #fmt(c.uart_baud, digits: 0)~baud nominais). Em `CH1` (`PB13`), a resposta de #der.mb_resp_3reg_b~bytes do `STM32F765` durou $#fmt(leg.uart_resp_wire.mean) plus.minus #fmt(ic95(leg.uart_resp_wire))$~µs, com período médio de $#fmt(leg.pb13_byte_period.mean) plus.minus #fmt(ic95(leg.pb13_byte_period))$~µs por byte ($s = #fmt(leg.pb13_byte_period.std)$~µs), equivalendo a #fmt(der.pb13_baud, digits: 1)~baud, ou $#fmt-signed(der.pb13_baud_err_pct)%$ acima da taxa nominal. O código-fonte de inicialização (`Core/Src/main.c`) deriva o relógio do sistema do oscilador RC interno de #c.hsi_mhz~MHz (`RCC_OSCILLATORTYPE_HSI`), cuja tolerância de fábrica a 25~°C é especificada em $plus.minus #c.hsi_tol_pct%$ @stm32f765_ds11532. O desvio observado indica descalibração de `HSITRIM` na unidade sob teste ou divergência na configuração de _clock_ do binário gravado, consumindo cerca de metade da margem teórica de recepção de uma UART com superamostragem de 16 vezes (\~#fmt(c.uart_margin_pct, digits: 1)%) @stm32f76x_rm0410. Uma aferição futura contra referência externa calibrada determinará o fator de escala absoluto do analisador lógico.
+A medição simultânea dos períodos de byte nos dois fios da `UART5` validou o decodificador e revelou um desvio de frequência na placa do triciclo. Em `CH0` (`PD2`), os #c.mb_req_bytes~bytes transmitidos pelo `HC-05` duraram #fmt(leg.uart_req_wire.mean)~µs, com período médio entre _start bits_ de $#fmt(leg.pd2_byte_period.mean) plus.minus #fmt(ic95(leg.pd2_byte_period))$~µs ($s < "0,005"$~µs, compatível com a quantização de $plus.minus 1$ amostra de #fmt(der.t_la_ns)~ns a #fmt(c.f_la_mhz, digits: 1)~MHz), correspondendo a #fmt(der.pd2_baud, digits: 1)~baud (erro de $#fmt-signed(der.pd2_baud_err_pct, digits: 3)%$ frente aos #fmt(c.uart_baud, digits: 0)~baud nominais). Em `CH1` (`PB13`), a resposta de #der.mb_resp_3reg_b~bytes do `STM32F765` durou $#fmt(leg.uart_resp_wire.mean) plus.minus #fmt(ic95(leg.uart_resp_wire))$~µs, com período médio de $#fmt(leg.pb13_byte_period.mean) plus.minus #fmt(ic95(leg.pb13_byte_period))$~µs por byte ($s = #fmt(leg.pb13_byte_period.std)$~µs), equivalendo a #fmt(der.pb13_baud, digits: 1)~baud, ou $#fmt-signed(der.pb13_baud_err_pct)%$ acima da taxa nominal. O código-fonte de inicialização (`Core/Src/main.c`) deriva o relógio do sistema do oscilador RC interno de #c.hsi_mhz~MHz (`RCC_OSCILLATORTYPE_HSI`), cuja tolerância de fábrica a 25~°C é especificada em $plus.minus #c.hsi_tol_pct%$ @stm32f765_ds11532. O desvio observado indica descalibração de `HSITRIM` na unidade sob teste ou divergência na configuração de _clock_ do binário gravado, consumindo cerca de metade da margem teórica de recepção de uma UART com superamostragem de 16 vezes (\~#fmt(c.uart_margin_pct, digits: 1)%) @stm32f76x_rm0410. Uma aferição futura contra referência externa calibrada determinará o fator de escala absoluto do analisador lógico.
 
 Embora os #der.mb_resp_3reg_b~bytes saiam de `PB13` de forma contínua em #fmt(leg.uart_resp_wire.mean)~µs, a janela de recepção no Windows (`rx_frame_span_us`, entre `ser.read(1)` e #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")")) exibiu distribuição bimodal:
 
 - *Modo 1 (entrega em bloco único, $t_"rx, span" < 1 " ms"$, $n = #leg.rx_frame_span_1b.n$, ou #fmt(der.leg_1b_pct, digits: 1)% dos ciclos):* ao retorno de `ser.read(1)`, os #(der.mb_resp_3reg_b - 1)~bytes restantes já se encontram no _buffer_ do _driver_ serial do Windows, e a segunda leitura conclui em mediana de #fmt(leg.rx_frame_span_1b.med)~µs (`p95` de #fmt(leg.rx_frame_span_1b.p95)~µs). Nesses ciclos, o RTT mediano é de #fmt(leg.total_rtt_1b.med / 1000.0)~ms (média de $#fmt(leg.total_rtt_1b.mean / 1000.0) plus.minus #fmt(ic95(leg.total_rtt_1b) / 1000.0)$~ms).
-- *Modo 2 (entrega fragmentada, $t_"rx, span" >= 1 " ms"$, $n = #leg.rx_frame_span_2b.n$, ou #fmt(der.leg_2b_pct, digits: 1)% dos ciclos):* #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")") bloqueia à espera de um segundo pacote RFCOMM/SPP. A espera mediana é de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms (média de $#fmt(leg.rx_frame_span_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.rx_frame_span_2b) / 1000.0)$~ms, `p95` de #fmt(leg.rx_frame_span_2b.p95 / 1000.0)~ms e `p99` de #fmt(leg.rx_frame_span_2b.p99 / 1000.0)~ms), elevando o RTT mediano para #fmt(leg.total_rtt_2b.med / 1000.0)~ms (média de $#fmt(leg.total_rtt_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.total_rtt_2b) / 1000.0)$~ms). Como a distribuição combina dois regimes separados por \~#fmt(leg.rx_frame_span_2b.med / 1000.0, digits: 0)~ms, a média global de #fmt(leg.rx_frame_span.mean / 1000.0)~ms não representa um ciclo típico. Em teste preliminar com #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) em leitura única, #captura.leg_trunc_prelim das #fmt(c.n_ensaios, digits: 0) respostas foram truncadas antes da chegada do segundo fragmento.
+- *Modo 2 (entrega fragmentada, $t_"rx, span" >= 1 " ms"$, $n = #leg.rx_frame_span_2b.n$, ou #fmt(der.leg_2b_pct, digits: 1)% dos ciclos):* #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")") bloqueia à espera de um segundo pacote RFCOMM/SPP. A espera mediana é de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms (média de $#fmt(leg.rx_frame_span_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.rx_frame_span_2b) / 1000.0)$~ms, `p95` de #fmt(leg.rx_frame_span_2b.p95 / 1000.0)~ms e `p99` de #fmt(leg.rx_frame_span_2b.p99 / 1000.0)~ms), elevando o RTT mediano para #fmt(leg.total_rtt_2b.med / 1000.0)~ms (média de $#fmt(leg.total_rtt_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.total_rtt_2b) / 1000.0)$~ms). Como a distribuição combina dois regimes separados por \~#fmt(leg.rx_frame_span_2b.med / 1000.0, digits: 0)~ms, a média global de #fmt(leg.rx_frame_span.mean / 1000.0)~ms não representa um ciclo típico. Em teste preliminar com #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) em leitura única, #captura.leg_trunc_prelim das #fmt(c.n_ensaios, digits: 0) respostas foram truncadas antes da chegada do segundo fragmento. Essa evidência de bancada indica que o parâmetro #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) adotado inicialmente no _patch_ da @sec-auditoria-ue5 expõe o cliente C++ da _Unreal Engine_ a truncamentos sob fragmentação do `HC-05`, motivando elevá-lo para $20$ a $25$~ms (ou realizar leitura pelo comprimento exato esperado do quadro Modbus) durante o perfilamento planejado na etapa seguinte.
 
 No regime espaçado, `bt_total_us` respondeu por $#fmt(der.leg_bt_spaced_ms) plus.minus #fmt(ic95(leg.bt_total) / 1000.0)$~ms (#fmt(der.leg_bt_pct)%) do RTT médio de #fmt(leg.total_rtt.mean / 1000.0)~ms, frente a $#fmt(der.leg_bike_ms) plus.minus #fmt(ic95(leg.bike_total) / 1000.0, digits: 3)$~ms (#fmt(der.leg_bike_pct)%) na placa. Sob #raw("ResponseTimeoutMs = " + str(c.resp_timeout_ms)), todos os #fmt(leg.total_rtt.n, digits: 0) ciclos concluíram sem descarte: #captura.leg_gt_40ms (#fmt(der.leg_gt_40ms_pct, digits: 1)%) superaram 40,0~ms, #captura.leg_le_43ms_n (#fmt(der.leg_le_43ms_pct, digits: 1)%) concluíram em até #fmt(captura.leg_le_43ms_val)~ms e um único ciclo atingiu #fmt(leg.total_rtt.max / 1000.0)~ms. A proximidade desse máximo em relação ao limite de #c.resp_timeout_ms~ms indica risco de censura à direita, razão pela qual o ensaio deverá ser repetido com #raw("ResponseTimeoutMs = " + str(c.resp_timeout_rec_ms)).
 
@@ -416,7 +416,7 @@ A varredura de frequência de #sweep.first().f_alvo a #sweep.last().f_alvo~Hz (@
       content((ox + w - 0.15, sy(der.sw_sat_mean) - 0.34), anchor: "east", text(
         size: 8.5pt,
         fill: rgb("#B91C1C"),
-      )[Patamar saturado: $#fmt(der.sw_sat_mean) plus.minus #fmt(der.sw_sat_ic95)$~Hz])
+      )[Patamar saturado: $#fmt(der.sw_sat_mean) plus.minus #fmt(der.sw_sat_std)$~Hz (média $plus.minus s$)])
 
       for i in range(sweep.len() - 1) {
         let p0 = sweep.at(i)
@@ -446,15 +446,15 @@ A varredura de frequência de #sweep.first().f_alvo a #sweep.last().f_alvo~Hz (@
 
 A frequência de #c.f_legado~Hz adotada no projeto original coincide com o limite físico de saturação do enlace. Enquanto o ensaio espaçado com captura FX2LP registrou RTT médio global de #fmt(leg.total_rtt.mean / 1000.0)~ms (mediana de #fmt(leg.total_rtt_1b.med / 1000.0)~ms nos #fmt(der.leg_1b_pct, digits: 1)% de ciclos sem fragmentação), a varredura sem o tráfego USB de 24~MB/s do FX2LP registrou RTT médio de #fmt(sweep-at(25).rtt_ms)~ms a 25~Hz (folga de \~#fmt(der.sw_25_folga_ms, digits: 1)~ms) e estabilizou entre #fmt(der.sw_sat_rtt_min) e #fmt(der.sw_sat_rtt_max)~ms a partir de #c.f_legado~Hz ($1/f <= #fmt(der.t_legado_ms) " ms"$). A diferença de \~#fmt(der.sw_diff_spaced_ms, digits: 1)~ms entre os dois ensaios pode decorrer tanto da manutenção do rádio do `HC-05` em estado ativo sob consultas contínuas quanto de contenção no controlador USB do computador induzida pelo fluxo de 24~MB/s do FX2LP (efeito do observador). Separar essas duas hipóteses exige repetição com `--no-sigrok` e captura FX2LP em ritmo contínuo de #c.f_legado~Hz.
 
-Nas #sweep-sat.len() faixas saturadas (#sweep-sat.first().f_alvo a #sweep-sat.last().f_alvo~Hz), a taxa medida manteve-se entre #fmt(der.sw_sat_rate_min) e #fmt(der.sw_sat_rate_max)~Hz, com média de #fmt(der.sw_sat_mean)~Hz e desvio entre faixas de #fmt(der.sw_sat_std)~Hz ($"IC"_"95%" = plus.minus #fmt(der.sw_sat_ic95)$~Hz). Com consultas serializadas não houve _timeouts_ (#fmt(sweep-at(45).timeouts)%). Sem a guarda `bInputReadInFlight`, o déficit entre taxa solicitada e taxa entregue acumularia #fmt(der.sw_excesso_60) tarefas/s a 60~Hz e #fmt(der.sw_excesso_200) tarefas/s a 200~Hz, comportamento compatível com a degradação para 30 a 40~Hz e os travamentos observados antes do _patch_ na _Unreal Engine_.
+Nas #sweep-sat.len() faixas saturadas (#sweep-sat.first().f_alvo a #sweep-sat.last().f_alvo~Hz), a taxa medida manteve-se entre #fmt(der.sw_sat_rate_min) e #fmt(der.sw_sat_rate_max)~Hz, com média de #fmt(der.sw_sat_mean)~Hz e desvio padrão entre faixas de #fmt(der.sw_sat_std)~Hz. Como esses cinco pontos correspondem a frequências-alvo distintas em sessão única (e não a réplicas independentes na mesma condição), reportam-se a média, o desvio padrão e a faixa observada, reservando o cálculo de intervalos de confiança por faixa para as repetições planejadas na continuidade deste trabalho. Com consultas serializadas não houve _timeouts_ (#fmt(sweep-at(45).timeouts)%). Sem a guarda `bInputReadInFlight`, o déficit entre taxa solicitada e taxa entregue acumularia #fmt(der.sw_excesso_60) tarefas/s a 60~Hz e #fmt(der.sw_excesso_200) tarefas/s a 200~Hz, comportamento compatível com a degradação para 30 a 40~Hz e os travamentos observados antes do _patch_ na _Unreal Engine_.
 
 == Estudo Exploratório de Alternativa de Baixa Latência (Experimento II) <sec-res-exp2>
 
-Em caráter exploratório — sem pressupor ou exigir a substituição do _hardware_ de comunicação atualmente adotado na plataforma V-FES-Cycling —, mediu-se uma ponte sem fio prototipada pelo autor com o propósito de estabelecer uma referência quantitativa de desempenho, determinismo e segurança de transporte. A arquitetura avaliada emprega dois microcontroladores Nordic `nRF52840` @nordic2023 programados em Rust (`no_std`) sobre o executor assíncrono Embassy (`embassy-nrf` e `embassy-usb`) #cites(<embassy_nrf2026>, <embassy_usb2026>), organizados em bibliotecas compartilhadas (`controller-core`, `esb-proto`, `modbus-codec` e `nrf-common`) e dois _firmwares_ (`bridge-fw` e `dongle-fw`), ilustrados na @fig-arq-ponte#footnote[Firmwares em `firmware/bridge-fw` (USB VID:PID `0x1915:0xEEEF`) e `firmware/dongle-fw` (USB VID:PID `0x1915:0xEEEE`).].
+Em caráter exploratório, sem pressupor ou exigir a substituição do _hardware_ de comunicação atualmente adotado na plataforma V-FES-Cycling, mediu-se uma ponte sem fio prototipada pelo autor com o propósito de estabelecer uma referência quantitativa de desempenho, determinismo e segurança de transporte. A arquitetura avaliada emprega dois microcontroladores Nordic `nRF52840` @nordic2023 programados em Rust (`no_std`) sobre o executor assíncrono Embassy (`embassy-nrf` e `embassy-usb`) #cites(<embassy_nrf2026>, <embassy_usb2026>), organizados em bibliotecas compartilhadas (`controller-core`, `esb-proto`, `modbus-codec` e `nrf-common`) e dois _firmwares_ (`bridge-fw` e `dongle-fw`), ilustrados na @fig-arq-ponte#footnote[Firmwares em `firmware/bridge-fw` (USB VID:PID `0x1915:0xEEEF`) e `firmware/dongle-fw` (USB VID:PID `0x1915:0xEEEE`).].
 
 O transmissor (`Bridge`) decodifica quadros Modbus (`FC 0x10`) e mantém o último estado válido em um _buffer_ duplo sem bloqueio. A cada #fmt(der.t_hid_ms, digits: 0)~ms, dentro de um _timeslot_ de #c.timeslot_us~µs gerenciado pelo escalonador multiprotocolo `nrf-mpsl` com o controlador `nrf-sdc` #cites(<nordic_mpsl2026>, <nordic_sdc2026>), a carga útil é cifrada com AES-128-CTR e autenticada com o cabeçalho em claro (#c.esb_hdr_b~B, incluindo `session_epoch` e contador monotônico _anti-replay_) por AES-128-CBC-MAC truncado em #c.esb_mic_b~bytes via bloco criptográfico `ECB` em hardware (`mpsl_ecb_block_encrypt_extended`), seguindo pelo rádio a #c.esb_rate_mbps~Mbps em protocolo ESB. O anúncio BLE permanece desabilitado enquanto o receptor responde, evitando disputa de antena.
 
-O receptor (`Dongle`) conecta-se à porta USB do computador e trata a interrupção de rádio na prioridade máxima do processador (prioridade 0), enquanto as seções críticas do _firmware_ mascaram apenas prioridades inferiores via `BASEPRI`. Validado o pacote e enviado o ACK autenticado, a rotina de interrupção grava os dados em uma estrutura _seqlock_ e desperta a tarefa USB, que entrega o relatório por um _endpoint_ HID de interrupção _Full-Speed_ com intervalo de consulta de 1 quadro (#fmt(der.t_hid_ms, digits: 0)~ms), o mínimo previsto na especificação USB 2.0 (Tabelas 5-7, 9-13 e 11-2) #cite(<usb2000>, supplement: [p. 50, 269, 301]). As duas placas mantêm temporizador _watchdog_ (`WDT`), semântica de estado (sobrescrita sem fila) e emissão de relatório neutro em silêncio de UART ou perda de enlace RF — mecanismos restritos à camada de transporte que não substituem o supervisor _deadman_ local no `STM32F765`. Na bancada, utilizou-se um relatório HID de #c.esb_payload_b~bytes como carga representativa; uma eventual integração com a _Unreal Engine_ empregaria uma coleção HID _Vendor-Defined_ para telemetria e configuração FES, além de canal CDC-ACM opcional para diagnóstico.
+O receptor (`Dongle`) conecta-se à porta USB do computador e trata a interrupção de rádio na prioridade máxima do processador (prioridade 0), enquanto as seções críticas do _firmware_ mascaram apenas prioridades inferiores via `BASEPRI`. Validado o pacote e enviado o ACK autenticado, a rotina de interrupção grava os dados em uma estrutura _seqlock_ e desperta a tarefa USB, que entrega o relatório por um _endpoint_ HID de interrupção _Full-Speed_ com intervalo de consulta de 1 quadro (#fmt(der.t_hid_ms, digits: 0)~ms), o mínimo previsto na especificação USB 2.0 (Tabelas 5-7, 9-13 e 11-2) #cite(<usb2000>, supplement: [p. 50, 269, 301]). As duas placas mantêm temporizador _watchdog_ (`WDT`), semântica de estado (sobrescrita sem fila) e emissão de relatório neutro em silêncio de UART ou perda de enlace RF. Esses mecanismos atuam apenas na camada de transporte e não substituem o supervisor _deadman_ local no `STM32F765`. Na bancada, utilizou-se um relatório HID de #c.esb_payload_b~bytes como carga representativa no sentido unidirecional (`Bridge` $arrow.r$ `Dongle`). Em uma eventual adoção no Nível 3 integrada à _Unreal Engine_, a arquitetura empregaria uma coleção HID _Vendor-Defined_ com canal de retorno (_downlink_) via _Output/Feature Reports_ encaminhados no enlace ESB como _ACK payload_ (ou janela reversa) para escritas de configuração FES (`FC 0x10`, até #der.fes_cfg_payload_b~B) e comandos `Start/Stop FES` e `Clear Fault`, além de canal CDC-ACM opcional para diagnóstico e mecanismo formal de persistência e renovação de chaves e _nonces_ (`session_epoch`) após reinicializações.
 
 #figure(
   kind: image,
@@ -651,7 +651,7 @@ A @tab-ponte-completa apresenta a distribuição estatística de todas as métri
           .flatten(),
       )
       #fonte(
-        [Elaborado pelo autor (2026). IC~95% calculado como $plus.minus 1,96 dot s / sqrt(n)$.],
+        [Elaborado pelo autor (2026). IC~95% calculado como $plus.minus "1,96" dot s / sqrt(n)$.],
       )
     ],
   ) <tab-ponte-completa>
@@ -710,7 +710,7 @@ A @tab-ponte-completa apresenta a distribuição estatística de todas as métri
   caption: [Sequência temporal de eventos e médias aferidas nos estágios da ponte exploratória nRF52840 (Experimento II)],
   [
     #set text(size: 8.5pt)
-    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt)
+    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt, justify: false)
     #diagram(
       spacing: (1.5cm, 0.55cm),
       node-stroke: 0.65pt,
@@ -721,7 +721,7 @@ A @tab-ponte-completa apresenta a distribuição estatística de todas as métri
       node((2, 0), [*Dongle nRF52840*\ (`D4` a `D7`)], name: <p2_hdr_dg>, width: 3.7cm, fill: rgb("#F8FAFC"), inset: 4pt, corner-radius: 2pt),
 
       node((0, 1), [`t_tx`: Escrita CDC], name: <p2_tx>, width: 2.8cm, fill: rgb("#DBEAFE"), inset: 3pt, corner-radius: 2pt),
-      node((1, 2), [`D0`: `bridge_fw_us` (#fmt(ponte.bridge_fw.mean) µs)], name: <p2_br_fw>, width: 3.6cm, fill: rgb("#EFF6FF"), inset: 3pt, corner-radius: 2pt),
+      node((1, 2), [`D0`: `bridge_fw_us` (#fmt(ponte.bridge_fw.mean)~µs)], name: <p2_br_fw>, width: 4.0cm, fill: rgb("#EFF6FF"), inset: 3pt, corner-radius: 2pt),
       node(
         (1, 3),
         [Espera de _timeslot_ #c.f_hid~Hz\ `mpsl_wait_all_us`: #fmt(ponte.mpsl_wait_all.mean) µs],
@@ -744,9 +744,9 @@ A @tab-ponte-completa apresenta a distribuição estatística de todas as métri
       node((1, 5), [], width: 0pt, height: 1.5cm, inset: 0pt, stroke: none, fill: none),
       node(
         (2, 6),
-        [`D5`: ISR P0 (#fmt(ponte.dongle_isr_entry.mean) + #fmt(ponte.dongle_isr_work.mean) µs)\ + ACK em `D4` (#fmt(ponte.dongle_ack_turnaround.mean) µs)],
+        [`D5`: ISR P0 (#fmt(ponte.dongle_isr_entry.mean) + #fmt(ponte.dongle_isr_work.mean)~µs)\ (em paralelo: ACK em `D4` = #fmt(ponte.dongle_ack_turnaround.mean)~µs)],
         name: <p2_dg_isr>,
-        width: 3.7cm,
+        width: 4.9cm,
         fill: rgb("#ECFDF5"),
         inset: 3pt,
         corner-radius: 2pt,
@@ -774,7 +774,7 @@ A @tab-ponte-completa apresenta a distribuição estatística de todas as métri
         (0, 9),
         [`t_rx`: Entrega no _kernel_\ Total E2E: #fmt(der.ponte_e2e_ms)~ms],
         name: <p2_rx>,
-        width: 3.1cm,
+        width: 3.6cm,
         fill: rgb("#DBEAFE"),
         stroke: rgb("#1D4ED8"),
         inset: 3pt,
@@ -819,7 +819,7 @@ A @tab-ponte-completa apresenta a distribuição estatística de todas as métri
           radius: 2pt,
         )[
           #set align(center)
-          *Ar ESB #c.esb_rate_mbps~Mbps* (`D2↑` $arrow.r$ `D4`)\
+          *Ar ESB #c.esb_rate_mbps~Mbps* (`D2↑` $arrow.r$ `D4↓`)\
           `radio_air_tx_us`: #fmt(ponte.radio_air_tx.mean)~µs (quant. $plus.minus$#fmt(der.t_la_ns)~ns)\
           `air_sync_err_us`: #fmt(ponte.air_sync_err.mean)~µs
         ],
@@ -852,14 +852,14 @@ Como os Experimentos I e II diferem em ponto de injeção e sistema operacional,
 1. *Zona A (placa do triciclo, enlace `UART5` e teto físico de renovação):* no Experimento I, o ciclo escravo `FC 0x04` no `STM32F765` consumiu #fmt(der.leg_bike_ms)~ms (`bike_total_us`: #fmt(leg.uart_req_wire.mean)~µs da pergunta de #c.mb_req_bytes~B, #fmt(leg.stm32_turnaround.mean)~µs de _turnaround_ e #fmt(leg.uart_resp_wire.mean)~µs da resposta de #der.mb_resp_3reg_b~B). No Experimento II, o hospedeiro injetou por USB CDC (resíduo de #fmt(ponte.host_usb_tx_rx_irq.mean)~µs) um quadro `FC 0x10` de #c.mb_fc16_bytes_17~B (#c.mb_fc16_payload_bytes~B de _payload_). Em um eventual acoplamento pela `UART5` a #fmt(c.uart_baud, digits: 0)~baud, a transmissão proativa de um quadro `FC 0x10` pelo `STM32F765` consumiria #fmt(der.ponte_uart_17b_ms)~ms (#c.mb_fc16_bytes_17~B), ou #fmt(der.ponte_uart_15b_ms)~ms para #c.mb_fc16_bytes_15~B com #c.mb_regs_prat registradores (acrescidos de #fmt(der.uart_fc16_ack_us, digits: 1)~µs caso o ACK serial preceda a sinalização interna). Mantendo o `STM32F765` como escravo `FC 0x04`, a Zona A permanece em #fmt(der.leg_bike_ms)~ms.
 
   A `UART5` a #fmt(c.uart_baud, digits: 0)~baud impõe um teto físico à taxa de novas amostras: o ciclo `FC 0x04` (#fmt(der.leg_bike_ms)~ms) limita a renovação a no máximo \~#fmt(der.uart_fc04_max_hz, digits: 0)~Hz, enquanto a escrita `FC 0x10` de #c.mb_fc16_bytes_15 a #c.mb_fc16_bytes_17~B limita a \~#fmt(der.uart_fc16_17b_max_hz, digits: 0) a #fmt(der.uart_fc16_15b_max_hz, digits: 0)~Hz sem ACK, ou \~#fmt(der.uart_fc16_17b_ack_max_hz, digits: 0)~Hz com ACK serializado. Assim, os #fmt(c.f_hid, digits: 0)~Hz do Experimento II correspondem à cadência de transporte RF/USB HID (com retenção média de #fmt(der.t_hid_ret_ms)~ms na saída), e não a #fmt(c.f_hid, digits: 0) leituras físicas novas por segundo.
-2. *Zona B (transporte sem fio até o computador):* descontados os #fmt(der.leg_bike_ms)~ms da placa no Experimento I, o transporte via `HC-05` (`bt_total_us`) consumiu $#fmt(der.leg_bt_spaced_ms) plus.minus #fmt(ic95(leg.bt_total) / 1000.0)$~ms no regime espaçado (mediana de #fmt(der.leg_bt_1b_med_ms)~ms nos #fmt(der.leg_1b_pct, digits: 0)% sem fragmentação e #fmt(der.leg_bt_2b_med_ms)~ms nos #fmt(der.leg_2b_pct, digits: 0)% fragmentados). Na varredura contínua a #c.f_legado~Hz (RTT de #fmt(sweep-at(45).rtt_ms)~ms sem FX2LP), com o mesmo tempo de placa, estima-se o enlace em #fmt(der.leg_bt_cont_est_ms)~ms. Na ponte `nRF52840`, a travessia em hardware (`hw_total_us`) foi de $#fmt(der.ponte_hw_ms) plus.minus #fmt(ic95(ponte.hw_total) / 1000.0)$~ms — redução de #fmt(der.reducao_min_x, digits: 1) a #fmt(der.reducao_max_x, digits: 1) vezes no transporte sem fio e sem a fragmentação bimodal de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms.
-3. *Zona C (idade da amostra, retenção e atualização na _Unreal Engine_):* excluindo $Delta t_"STM32"$ (comum às duas arquiteturas), o limite superior da idade média de transporte na chegada ao Windows no sistema atual (`aoi_arrival_ub_us`) foi de $#fmt(der.aoi_ub_spaced_ms) plus.minus #fmt(ic95(leg.aoi_arrival_ub) / 1000.0)$~ms (`p99` de #fmt(leg.aoi_arrival_ub.p99 / 1000.0)~ms) no regime espaçado e de \~#fmt(der.aoi_ub_cont_ms)~ms na varredura contínua a #c.f_legado~Hz; sob hipótese de enlace Bluetooth simétrico, a idade espaçada foi de $#fmt(der.aoi_sym_spaced_ms) plus.minus #fmt(ic95(leg.aoi_arrival_sym) / 1000.0)$~ms. Somada a retenção média a #c.f_legado~Hz ($T_s / 2 = #fmt(der.t_legado_ret_ms) " ms"$), o limite superior da idade média em memória situa-se entre #fmt(der.aoi_mem_ub_cont_ms, digits: 1) e #fmt(der.aoi_mem_ub_spaced_ms, digits: 1)~ms sem interpolação (#fmt(der.aoi_mem_ub_cont_frames, digits: 1) a #fmt(der.aoi_mem_ub_spaced_frames, digits: 1) quadros a #c.f_hmd_90~Hz; no caso simétrico, \~#fmt(der.aoi_mem_sym_cont_ms, digits: 1) a #fmt(der.aoi_mem_sym_spaced_ms, digits: 1)~ms). A interpolação entre duas amostras consecutivas acrescenta #fmt(der.t_legado_ms)~ms, ao passo que a predição de curto prazo com tratamento de ângulo circular (`359°` $arrow.r$ `0°`) evita a janela $T_"interp"$, mas não suprime o atraso físico de transporte nem o _jitter_ bimodal de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms do `HC-05`. Na referência a #fmt(c.f_hid, digits: 0)~Hz ($T_s / 2 = #fmt(der.t_hid_ret_ms) " ms"$), a soma da `UART5` (#fmt(der.ponte_uart_15b_ms) a #fmt(der.leg_bike_ms)~ms), da ponte (#fmt(der.ponte_hw_ms)~ms) e da retenção média resulta em #fmt(der.ponte_aoi_min_ms) a #fmt(der.ponte_aoi_max_ms)~ms até o _driver_ USB, restando somar $Delta t_"STM32"$, $Delta t_"HID, Win"$ e $Delta t_"UE5 + HMD"$.
+2. *Zona B (transporte sem fio até o computador):* descontados os #fmt(der.leg_bike_ms)~ms da placa no Experimento I, o transporte via `HC-05` (`bt_total_us`) consumiu $#fmt(der.leg_bt_spaced_ms) plus.minus #fmt(ic95(leg.bt_total) / 1000.0)$~ms no regime espaçado (mediana de #fmt(der.leg_bt_1b_med_ms)~ms nos #fmt(der.leg_1b_pct, digits: 0)% sem fragmentação e #fmt(der.leg_bt_2b_med_ms)~ms nos #fmt(der.leg_2b_pct, digits: 0)% fragmentados). Na varredura contínua a #c.f_legado~Hz (RTT de #fmt(sweep-at(45).rtt_ms)~ms sem FX2LP), com o mesmo tempo de placa, estima-se o enlace em #fmt(der.leg_bt_cont_est_ms)~ms. Na ponte `nRF52840`, a travessia em hardware (`hw_total_us`) foi de $#fmt(der.ponte_hw_ms) plus.minus #fmt(ic95(ponte.hw_total) / 1000.0)$~ms, o que representa uma redução de #fmt(der.reducao_min_x, digits: 1) a #fmt(der.reducao_max_x, digits: 1) vezes no transporte sem fio e elimina a fragmentação bimodal de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms.
+3. *Zona C (idade da amostra, retenção e atualização na _Unreal Engine_):* excluindo $Delta t_"STM32"$ (comum às duas arquiteturas), o limite superior da idade média de transporte na chegada ao Windows no sistema atual (`aoi_arrival_ub_us`) foi de $#fmt(der.aoi_ub_spaced_ms) plus.minus #fmt(ic95(leg.aoi_arrival_ub) / 1000.0)$~ms (`p99` de #fmt(leg.aoi_arrival_ub.p99 / 1000.0)~ms) no regime espaçado e de \~#fmt(der.aoi_ub_cont_ms)~ms na varredura contínua a #c.f_legado~Hz; sob hipótese de enlace Bluetooth simétrico, a idade espaçada ($"uart_resp_wire_us" + "bt_spp_air_us" / 2 + "rx_frame_span_us"$) foi de $#fmt(der.aoi_sym_spaced_ms) plus.minus #fmt(ic95(leg.aoi_arrival_sym) / 1000.0)$~ms. Somada a retenção média a #c.f_legado~Hz ($T_s / 2 = #fmt(der.t_legado_ret_ms) " ms"$), o limite superior da idade média em memória situa-se entre #fmt(der.aoi_mem_ub_cont_ms, digits: 1) e #fmt(der.aoi_mem_ub_spaced_ms, digits: 1)~ms sem interpolação (#fmt(der.aoi_mem_ub_cont_frames, digits: 1) a #fmt(der.aoi_mem_ub_spaced_frames, digits: 1) quadros a #c.f_hmd_90~Hz; no caso simétrico, \~#fmt(der.aoi_mem_sym_cont_ms, digits: 1) a #fmt(der.aoi_mem_sym_spaced_ms, digits: 1)~ms, empregando $"bt_total_us" / 2$ no regime contínuo por não haver medição de `rx_frame_span_us` na varredura). A interpolação entre duas amostras consecutivas acrescenta #fmt(der.t_legado_ms)~ms, ao passo que a predição de curto prazo com tratamento de ângulo circular (`359°` $arrow.r$ `0°`) evita a janela $T_"interp"$, mas não suprime o atraso físico de transporte nem o _jitter_ bimodal de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms do `HC-05`. Na referência a #fmt(c.f_hid, digits: 0)~Hz ($T_s / 2 = #fmt(der.t_hid_ret_ms) " ms"$), a soma da `UART5` (#fmt(der.ponte_uart_15b_ms) a #fmt(der.leg_bike_ms)~ms), da ponte (#fmt(der.ponte_hw_ms)~ms) e da retenção média resulta em #fmt(der.ponte_aoi_min_ms) a #fmt(der.ponte_aoi_max_ms)~ms até o _driver_ USB, restando somar $Delta t_"STM32"$, $Delta t_"HID, Win"$ e $Delta t_"UE5 + HMD"$.
 
 #figure(
   kind: image,
-  caption: [Idade retrospectiva da amostra consumida pelo quadro atual ($Q_0 = 0,0 " ms"$) sobre a grade de quadros passados de RV a #c.f_hmd_90~Hz ($Q_(-1)$ a $Q_(-6)$), distinguindo etapas medidas (borda sólida) de retenções e estimativas (borda tracejada)],
+  caption: [Idade retrospectiva da amostra consumida pelo quadro atual ($Q_0 = "0,0 ms"$) sobre a grade de quadros passados de RV a #c.f_hmd_90~Hz ($Q_(-1)$ a $Q_(-6)$), distinguindo etapas medidas (borda sólida) de retenções e estimativas (borda tracejada)],
   [
-    #zap.cetz.canvas(length: 1.0cm, {
+    #zap.cetz.canvas(length: 0.92cm, {
       import zap.cetz.draw: content, line, rect
 
       let x-q0 = 14.2
@@ -947,17 +947,19 @@ Como os Experimentos I e II diferem em ponto de injeção e sistema operacional,
 
       bar-title(
         y3,
-        [*3. Ponte nRF52840 (HID #c.f_hid~Hz, referência):* *$-$#fmt(der.ponte_aoi_17b_ms, digits: 1)~ms* até o SO ($<$ 1/3 de quadro atrás, sem interpolação)],
+        [*3. Ponte nRF52840 (HID #fmt(c.f_hid, digits: 0)~Hz, ref.):* *$-$#fmt(der.ponte_aoi_17b_ms, digits: 1)~ms* até o SO ($<$ 1/3 de quadro, s/ interp.)],
       )
       seg-back(0.0, der.t_hid_ret_ms, y3, rgb("#D1FAE5"), rgb("#059669"), true, [])
       seg-back(der.t_hid_ret_ms, der.ponte_hw_ms, y3, rgb("#6EE7B7"), rgb("#047857"), false, [])
       seg-back(der.t_hid_ret_ms + der.ponte_hw_ms, der.ponte_uart_17b_ms, y3, rgb("#FEF3C7"), rgb("#D97706"), true, [])
 
       line((tx(5.2), y3 + bh / 2), (tx(der.ponte_aoi_17b_ms + 0.25), y3 + bh / 2), stroke: 0.7pt + rgb("#047857"), mark: (end: ">", scale: 0.45))
-      content((tx(5.5), y3 + bh / 2), anchor: "east", text(
-        size: 8.5pt,
-        fill: rgb("#065F46"),
-      )[*Total até o SO: $-$#fmt(der.ponte_aoi_17b_ms)~ms* (#fmt(der.ponte_uart_17b_ms)~ms UART5 + *#fmt(der.ponte_hw_ms)~ms Ponte* + #fmt(der.t_hid_ret_ms)~ms ret.) mais $Delta t_"HID, Win"$])
+      content((tx(5.5), y3 + bh / 2), anchor: "east", align(right)[
+        #set text(size: 8.0pt, fill: rgb("#065F46"))
+        #set par(leading: 0.55em, first-line-indent: 0pt, justify: false)
+        *Total até o SO: $-$#fmt(der.ponte_aoi_17b_ms)~ms* (mais $Delta t_"HID, Win"$)\
+        (#fmt(der.ponte_uart_17b_ms)~ms UART5 + *#fmt(der.ponte_hw_ms)~ms Ponte* + #fmt(der.t_hid_ret_ms)~ms ret.)
+      ])
 
       let lx = tx(max-age)
       let leg-row(y, fill-col, stroke-col, dashed, txt) = {
@@ -968,18 +970,18 @@ Como os Experimentos I e II diferem em ponto de injeção e sistema operacional,
           stroke: (paint: stroke-col, thickness: 0.7pt, dash: if dashed { "dashed" } else { "solid" }),
           radius: 0.03,
         )
-        content((lx + 0.65, y + 0.13), anchor: "west", text(size: 8.5pt)[#txt])
+        content((lx + 0.65, y + 0.13), anchor: "west", text(size: 8.0pt)[#txt])
       }
 
-      leg-row(2.35, rgb("#FDE68A"), rgb("#B45309"), false, [*UART5 (STM32F765):* #fmt(leg.uart_resp_wire.mean)~µs (FC04, #der.mb_resp_3reg_b~B) a #fmt(der.ponte_uart_17b_ms)~ms (FC16, #c.mb_fc16_bytes_17~B)])
+      leg-row(2.35, rgb("#FDE68A"), rgb("#B45309"), false, [*UART5 (STM32F765):* #fmt(leg.uart_resp_wire.mean)~µs (`FC 0x04`, #der.mb_resp_3reg_b~B) a #fmt(der.ponte_uart_17b_ms)~ms (`FC 0x10`, #c.mb_fc16_bytes_17~B)])
       leg-row(1.88, rgb("#FECDD3"), rgb("#BE123C"), false, [*HC-05 + Pilha BT (lim. sup.):* #fmt(der.leg_bt_spaced_ms)~ms (medido espaçado) ou #fmt(der.leg_bt_cont_est_ms)~ms (est. a #c.f_legado~Hz)])
       leg-row(1.41, rgb("#6EE7B7"), rgb("#047857"), false, [*Ponte nRF52840 (ESB #c.esb_rate_mbps~Mbps + USB HID):* #fmt(der.ponte_hw_ms)~ms medidos em hardware (`hw_total_us`)])
-      leg-row(0.94, rgb("#FFE4E6"), rgb("#E11D48"), true, [*Retenção média ($T_s / 2$):* #fmt(der.t_legado_ret_ms)~ms a #c.f_legado~Hz (de 0 a #fmt(der.t_legado_ms)~ms) ou #fmt(der.t_hid_ret_ms)~ms a #fmt(c.f_hid, digits: 0)~Hz (de 0 a #fmt(der.t_hid_ms)~ms)])
-      leg-row(0.47, rgb("#F1F5F9"), rgb("#64748B"), true, [*Interpolação ($T_"interp"$):* $+$#fmt(der.t_legado_ms)~ms quando o jogo interpola duas amostras consecutivas de #c.f_legado~Hz])
-      leg-row(0.00, white, rgb("#0F172A"), false, [*Convenção de borda:* traço sólido = etapa medida (FX2LP/QPC); tracejado = janela analítica ou estimativa])
+      leg-row(0.94, rgb("#FFE4E6"), rgb("#E11D48"), true, [*Retenção média ($T_s / 2$):* #fmt(der.t_legado_ret_ms)~ms a #c.f_legado~Hz (0 a #fmt(der.t_legado_ms)~ms) ou #fmt(der.t_hid_ret_ms)~ms a #fmt(c.f_hid, digits: 0)~Hz (0 a #fmt(der.t_hid_ms)~ms)])
+      leg-row(0.47, rgb("#F1F5F9"), rgb("#64748B"), true, [*Interpolação ($T_"interp"$):* $+$#fmt(der.t_legado_ms)~ms ao interpolar duas amostras consecutivas de #c.f_legado~Hz])
+      leg-row(0.00, white, rgb("#0F172A"), false, [*Bordas:* traço sólido = etapa medida (FX2LP/QPC); tracejado = janela analítica ou estimativa])
     })
     #fonte(
-      [Elaborado pelo autor (2026), com base nos limites superiores médios de chegada e janelas de retenção das @tab-legado, @tab-sweep-legado e @tab-ponte-completa (excluindo $Delta t_"STM32"$ e $Delta t_"UE5+HMD"$, comuns às duas arquiteturas).],
+      [Elaborado pelo autor (2026), com base nos limites superiores médios de chegada e janelas de retenção das Tabelas @tab-legado[], @tab-sweep-legado[] e @tab-ponte-completa[] (excluindo $Delta t_"STM32"$ e $Delta t_"UE5+HMD"$, comuns às duas arquiteturas).],
     )
   ],
 ) <fig-timeline-comparativa>
@@ -1016,8 +1018,8 @@ A @tab-comparativo-zonas sintetiza o confronto por zona. Apenas a Zona B, no reg
       [Consumo desacoplado no fluxo de entrada do host, sem filas de tarefas seriais],
 
       [Zona A: placa e `UART5` (#fmt(c.uart_baud, digits: 0)~baud)],
-      [#fmt(der.leg_bike_ms)~ms medidos (`bike_total_us`: #fmt(leg.uart_req_wire.mean)~µs pergunta + #fmt(leg.stm32_turnaround.mean)~µs `STM32F765` + #fmt(leg.uart_resp_wire.mean)~µs resposta `FC04`)],
-      [#fmt(ponte.host_usb_tx_rx_irq.mean)~µs (resíduo CDC) em bancada; #fmt(der.ponte_uart_15b_ms) a #fmt(der.ponte_uart_17b_ms)~ms em escrita `FC16` (#c.mb_fc16_bytes_15 a #c.mb_fc16_bytes_17~B) ou #fmt(der.leg_bike_ms)~ms via `FC04`],
+      [#fmt(der.leg_bike_ms)~ms medidos (`bike_total_us`: #fmt(leg.uart_req_wire.mean)~µs pergunta + #fmt(leg.stm32_turnaround.mean)~µs `STM32F765` + #fmt(leg.uart_resp_wire.mean)~µs resposta `FC 0x04`)],
+      [#fmt(ponte.host_usb_tx_rx_irq.mean)~µs (resíduo CDC) em bancada; #fmt(der.ponte_uart_15b_ms) a #fmt(der.ponte_uart_17b_ms)~ms em escrita `FC 0x10` (#c.mb_fc16_bytes_15 a #c.mb_fc16_bytes_17~B) ou #fmt(der.leg_bike_ms)~ms via `FC 0x04`],
 
       [Zona B: transporte sem fio até o computador],
       [$#fmt(der.leg_bt_spaced_ms) plus.minus #fmt(ic95(leg.bt_total) / 1000.0)$~ms medidos (espaçado, #fmt(der.leg_2b_pct, digits: 0)% fragmentados); \~#fmt(der.leg_bt_cont_est_ms)~ms estimados a #c.f_legado~Hz (sem FX2LP)],
@@ -1028,7 +1030,7 @@ A @tab-comparativo-zonas sintetiza o confronto por zona. Apenas a Zona B, no reg
       [Acoplado à `UART5`: \~#fmt(der.ponte_aoi_min_ms, digits: 1) a #fmt(der.ponte_aoi_max_ms, digits: 1)~ms médios até o _driver_ USB, mais $Delta t_"HID, Win"$ e renderização],
 
       [Limite de taxa de atualização],
-      [Satura em $#fmt(der.sw_sat_mean) plus.minus #fmt(der.sw_sat_ic95)$~Hz (RTT ativo de #fmt(der.sw_sat_rtt_min) a #fmt(der.sw_sat_rtt_max)~ms)],
+      [Satura em $#fmt(der.sw_sat_mean) plus.minus #fmt(der.sw_sat_std)$~Hz (faixa de #fmt(der.sw_sat_rate_min) a #fmt(der.sw_sat_rate_max)~Hz; RTT ativo de #fmt(der.sw_sat_rtt_min) a #fmt(der.sw_sat_rtt_max)~ms)],
       [#fmt(c.f_hid, digits: 0)~Hz no enlace RF/HID (0 perdas nos #fmt(ponte.total_e2e.n, digits: 0) ensaios pareados); teto na `UART5` a #fmt(c.uart_baud, digits: 0)~baud de \~#fmt(der.uart_fc04_max_hz, digits: 0) a #fmt(der.uart_fc16_15b_max_hz, digits: 0)~Hz],
     )
     #fonte([Elaborado pelo autor (2026).])
@@ -1039,16 +1041,16 @@ Os dados obtidos até aqui permitem estruturar uma estratégia incremental de me
 
 - *Nível 1 (intervenções exclusivamente em _software_ e _firmware_, sem alteração de _hardware_):* consolidar as correções de concorrência na _Unreal Engine_ 5.4.4, quantificar o impacto real em `FrameTime` e na suavidade da animação (comparando interpolação e predição circular a \~#c.f_legado~Hz), investigar o desvio de $#fmt-signed(der.pb13_baud_err_pct)%$ no _clock_ HSI da `UART5` e implementar o supervisor _deadman_ local no `STM32F765`.
 - *Nível 2 (desacoplamento de plataforma e portabilidade):* isolar o protocolo de comunicação de `Windows.h` e da seleção manual de porta COM por meio de uma interface abstrata de transporte no motor gráfico, viabilizando a avaliação de portabilidade para sistemas operacionais alternativos e capacetes autônomos (como o Meta Quest 3, previsto como trabalho futuro por #citeonline(<sousa2026>)).
-- *Nível 3 (alteração do enlace sem fio — condicionada a evidências e aprovação técnica):* caso os ensaios pendentes no motor gráfico, os requisitos de segurança de dados (autenticação e proteção _anti-replay_) ou a portabilidade para dispositivos _standalone_ demonstrem que os limites físicos do `HC-05` (saturação em \~#fmt(der.sw_sat_mean, digits: 1)~Hz, fragmentação bimodal de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms e dependência de SPP) comprometem a operação pretendida, a ponte exploratória `nRF52840` medida no Experimento II fornece um ponto de referência quantitativo já caracterizado para decisão conjunta com a coordenação técnica do projeto.
+- *Nível 3 (alteração do enlace sem fio, condicionada a evidências e aprovação técnica):* caso os ensaios pendentes no motor gráfico, os requisitos de segurança de dados (autenticação e proteção _anti-replay_) ou a portabilidade para dispositivos _standalone_ demonstrem que os limites físicos do `HC-05` (saturação em \~#fmt(der.sw_sat_mean, digits: 1)~Hz, fragmentação bimodal de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms e dependência de SPP) comprometem a operação pretendida, a ponte exploratória `nRF52840` medida no Experimento II fornece um ponto de referência quantitativo já caracterizado para decisão conjunta com a coordenação técnica do projeto.
 
 == Limitações Atuais, Próximos Passos e Considerações Parciais <sec-limitacoes-tcc1>
 
-Os segmentos com borda tracejada na @fig-timeline-comparativa assinalam as parcelas ainda não medidas nesta etapa. Cinco frentes permanecem pendentes para o TCC 2, listadas por ordem de prioridade:
+Os segmentos com borda tracejada na @fig-timeline-comparativa assinalam as parcelas ainda não medidas até o momento. Cinco frentes permanecem planejadas para a continuidade deste trabalho, listadas por ordem de prioridade:
 
-1. *Segurança clínica local no `STM32F765`:* a interrupção segura dos #c.fes_canais_fisicos canais de eletroestimulação diante de queda do enlace ou travamento do computador deve ocorrer fisicamente no microcontrolador da placa HCFES, em consonância com requisitos de segurança sob falha única e ciclo de vida de _software_ médico #cites(<iec60601_1>, <iec60601_2_10>, <iec62304>). Essa etapa demanda especificar uma máquina de estados segura, definir _timeout_ compatível com a taxa operacional real, implementar rotina explícita de reabilitação após falha e validar o comportamento em bancada com carga resistiva, sem paciente.
-2. *Medição quantitativa dentro da _Unreal Engine_ 5.4.4:* o Experimento I executou em Python/`pyserial` fora do motor gráfico, enquanto a validação do _patch_ em `ModbusRTUMasterComponent.cpp` foi qualitativa. Resta comparar três cenários — cliente Modbus isolado, _Unreal Engine_ original e _Unreal Engine_ corrigida — registrando `FrameTime` (`csvprofile`), a distribuição dos intervalos entre quadros `FC 0x04` em `PD2` durante a execução do jogo, o impacto de escritas pontuais `FC 0x10` de configuração FES (até #der.fes_cfg_payload_b~B de _payload_), a taxa efetivamente consumida pelo avatar e o comportamento de interpolação frente à predição de curto prazo a \~#c.f_legado~Hz.
+1. *Segurança clínica local no `STM32F765`:* a interrupção segura dos #c.fes_canais_fisicos canais de eletroestimulação diante de queda do enlace ou travamento do computador deve ocorrer fisicamente no microcontrolador da placa HCFES, em consonância com requisitos de segurança sob falha única e ciclo de vida de _software_ médico #cites(<iec60601_1>, <iec60601_2_10>, <iec62304>). Essa etapa demanda implementar no `STM32F765` a máquina de estados segura especificada na @sec-frente-stm32, refinar o limiar $T_"deadman"$ conforme a taxa efetiva medida na _Unreal Engine_ e validar o corte físico em bancada com carga resistiva, sem paciente.
+2. *Medição quantitativa dentro da _Unreal Engine_ 5.4.4:* o Experimento I executou em Python/`pyserial` fora do motor gráfico, enquanto a validação do _patch_ em `ModbusRTUMasterComponent.cpp` foi qualitativa. Resta comparar três cenários (cliente Modbus isolado, _Unreal Engine_ original e _Unreal Engine_ corrigida), registrando `FrameTime` (`csvprofile`), a distribuição dos intervalos entre quadros `FC 0x04` em `PD2` durante a execução do jogo, o impacto de escritas pontuais `FC 0x10` de configuração FES (até #der.fes_cfg_payload_b~B de _payload_), a taxa efetivamente consumida pelo avatar e o comportamento de interpolação frente à predição de curto prazo a \~#c.f_legado~Hz.
 3. *Pilha HID no Windows e atraso interno do `STM32F765`:* o Experimento II mediu a entrega no _kernel_ Linux (`os_rx_sched_us` $= #fmt(ponte.os_rx_sched.mean) thin mu"s"$ via `evdev`) com relatório HID padrão de #c.esb_payload_b~B. Falta aferir o equivalente no Windows ($Delta t_"HID, Win"$) com descritor HID _Vendor-Defined_ e canal CDC-ACM paralelo, bem como instrumentar o atraso interno de amostragem e filtragem do `STM32F765` ($Delta t_"STM32"$), que engloba o período do laço principal e a média móvel de 10 amostras do ADC do guidão.
 4. *Controles adicionais no Experimento I:* para descartar eventual efeito do observador causado pelos \~24~MB/s do FX2LP sobre o controlador USB compartilhado com o adaptador Bluetooth interno e explicar a diferença entre os #fmt(leg.total_rtt.mean / 1000.0)~ms do regime espaçado e os #fmt(sweep-at(45).rtt_ms)~ms do regime contínuo, é necessário repetir a coleta com `--no-sigrok` e realizar decomposição com FX2LP em ritmo contínuo de #c.f_legado~Hz, utilizando _timeout_ de #c.resp_timeout_rec_ms~ms (eliminando o risco de censura à direita em #c.resp_timeout_ms~ms), registrando o tamanho de cada fragmento `ser.read` e executando múltiplas repetições na varredura para cálculo de intervalos de confiança.
 5. *Ensaios prolongados, interferência de RF e portabilidade:* o Experimento II durou #fmt(der.ponte_dur_s)~s em linha de visada curta no canal #c.esb_canal, sem contabilizar a razão global `D5`/`D2` nem exercitar retransmissões ou quedas de sinal. Caso o Nível 3 venha a ser adotado ou avaliado em maior profundidade, serão necessários ensaios prolongados em distância clínica realista sob interferência controlada em 2,4~GHz, validação do pareamento por correlação de intervalos inter-disparo e testes de coexistência ou _fallback_ BLE HID voltados a dispositivos autônomos.
 
-Em síntese, os resultados preliminares atingidos no TCC 1 demonstram que os travamentos e saltos mais perceptíveis da plataforma V-FES-Cycling decorriam de defeitos de concorrência no componente serial C++ da _Unreal Engine_ — já identificados e mitigados —, enquanto a caracterização física a 24~MHz isolou os limites estruturais do enlace `HC-05` (93,88% do RTT no enlace Bluetooth, 77% de fragmentação bimodal e saturação em $#fmt(der.sw_sat_mean) plus.minus #fmt(der.sw_sat_ic95)$~Hz). Esses dados fornecem uma linha de base reproduzível para orientar as medições no motor gráfico e a priorização das melhorias de robustez, segurança clínica, portabilidade e desempenho no TCC 2.
+Em síntese, os resultados preliminares já obtidos demonstram que os travamentos e saltos mais perceptíveis da plataforma V-FES-Cycling decorriam de defeitos de concorrência no componente serial C++ da _Unreal Engine_, já identificados e mitigados, enquanto a caracterização física a 24~MHz isolou os limites estruturais do enlace `HC-05` (93,88% do RTT no enlace Bluetooth, 77% de fragmentação bimodal e saturação em $#fmt(der.sw_sat_mean) plus.minus #fmt(der.sw_sat_std)$~Hz, média $plus.minus s$ entre faixas). Esses dados fornecem uma linha de base reproduzível para orientar as medições no motor gráfico e a priorização das melhorias de robustez, segurança clínica, portabilidade e desempenho previstas para a continuidade do trabalho.
