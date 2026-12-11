@@ -1,7 +1,39 @@
 #import "../fixos/template.typ": *
 
-#capitulo-nao-numerado[Introdução]
+= Introdução <cap:introducao>
 
-Este documento apresenta considerações gerais e preliminares relacionadas à redação de relatórios de Projeto de Graduação da Faculdade UnB Gama (FGA). São abordados os diferentes aspectos sobre a estrutura do trabalho, uso de programas de auxilio a edição, tiragem de cópias, encadernação, etc.
+== Contextualização
 
-Este template é uma adaptação do ABNTeX2#footnote[#url-link("https://github.com/abntex/abntex2/")].
+// A redigir na Etapa 4 (alinhada aos Capítulos 2 a 5).
+
+== Descrição do Problema
+
+// Mapeamento das cinco dimensões (desempenho temporal, robustez de software,
+// segurança clínica operacional, segurança de dados e portabilidade/usabilidade)
+// nas três camadas da plataforma V-FES-Cycling.
+
+== Justificativa
+
+// A redigir na Etapa 4.
+
+== Perguntas de Pesquisa
+
+// A redigir na Etapa 4.
+
+== Objetivos
+
+=== Objetivo Geral
+
+// A redigir na Etapa 4.
+
+=== Objetivos Específicos
+
+// A redigir na Etapa 4 (com fronteira explícita entre entregas de TCC 1 e TCC 2).
+
+== Delimitação do Escopo
+
+// O que está dentro e o que está explicitamente fora do escopo.
+
+== Organização do Trabalho
+
+// A redigir na Etapa 4.

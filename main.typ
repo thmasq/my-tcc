@@ -1,5 +1,5 @@
 // ============================================================================
-// main.typ — Modelo de TCC da Faculdade UnB Gama (FGA) em Typst
+// main.typ — Modelo de TCC da UnB/FCTE em Typst
 // ============================================================================
 #import "fixos/template.typ": *
 #import "editaveis/informacoes.typ" as info
@@ -47,6 +47,7 @@
   orientador: info.orientador,
   tipo-trabalho: info.tipo-trabalho,
   instituicao: info.instituicao,
+  unidade: info.unidade,
   palavras-chave: info.palavras-chave,
   cdu: info.cdu,
 )
@@ -86,11 +87,10 @@
 #textual()
 
 #include "editaveis/introducao.typ"
-#include "editaveis/aspectosgerais.typ"
-#include "editaveis/consideracoes.typ"
-#include "editaveis/textoepostexto.typ"
-#include "editaveis/elementosdotexto.typ"
-#include "editaveis/elementosdopostexto.typ"
+#include "editaveis/fundamentacao.typ"
+#include "editaveis/metodologia.typ"
+#include "editaveis/proposta.typ"
+#include "editaveis/resultados_preliminares.typ"
 
 // ============================================================================
 // ELEMENTOS PÓS-TEXTUAIS
