@@ -44,9 +44,7 @@
         let last-loc = query(<abnt-last-page>)
         if last-loc.len() > 0 {
           link(last-loc.last().location(), text(fill: cor-link)[#total])
-        } else {
-          text(fill: cor-link)[#total]
-        }
+        } else { text(fill: cor-link)[#total] }
       } p. : il. (algumas color.) ; 30 cm.
 
       #v(10pt)
@@ -63,9 +61,7 @@
             if i > 0 { linebreak() }
             linha
           }
-        } else {
-          instituicao
-        } , #data.
+        } else { instituicao } , #data.
       ]
 
       #v(4pt)

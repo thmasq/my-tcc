@@ -1,31 +1,19 @@
 // ============================================================================
 // fixos/template.typ
-// Núcleo do modelo Typst FGA/UnB fiel ao template LaTeX (abnTeX2 + customizacoes.sty)
+// Núcleo do modelo Typst
 // ============================================================================
 #import "config.typ": *
 #import "capa.typ": capa
 #import "folhaderosto.typ": folha-de-rosto
 #import "fichacatalografica.typ": ficha-catalografica
-#import "folhadeaprovacao.typ": folha-de-aprovacao, assinatura
+#import "folhadeaprovacao.typ": assinatura, folha-de-aprovacao
 #import "elementos-pretextuais.typ": (
-  titulo-pretextual,
-  errata,
-  dedicatoria,
-  agradecimentos,
-  epigrafe,
-  resumo,
-  abstract,
-  siglas,
-  simbolos,
+  abstract, agradecimentos, dedicatoria, epigrafe, errata, resumo, siglas,
+  simbolos, titulo-pretextual,
 )
 #import "listas.typ": lista-ilustracoes, lista-tabelas, sumario
 #import "bibliografia.typ": (
-  estado-bib,
-  parse-bibtex,
-  formatar-citacao,
-  citeonline,
-  cites,
-  referencias,
+  citeonline, cites, estado-bib, formatar-citacao, parse-bibtex, referencias,
 )
 
 // ============================================================================
@@ -36,7 +24,13 @@
 #let latex-logo = box[L#h(-0.32em)#box(move(dy: -0.22em, text(font: fonte-roman-8, size: tam-scriptsize)[A]))#h(-0.15em)T#h(-0.14em)#box(move(dy: 0.22em)[E])#h(-0.12em)X]
 
 // Fração diagonal \nicefrac{a}{b} (pacote units) — cada move envolvido em box para permanecer inline
-#let nicefrac(num, den) = box[#box(move(dy: -0.28em, text(font: fonte-roman-8, size: tam-scriptsize)[#num]))#h(-0.08em)#emph[/]#h(-0.08em)#box(move(dy: 0.14em, text(font: fonte-roman-8, size: tam-scriptsize)[#den]))]
+#let nicefrac(num, den) = box[#box(move(dy: -0.28em, text(
+    font: fonte-roman-8,
+    size: tam-scriptsize,
+  )[#num]))#h(-0.08em)#emph[/]#h(-0.08em)#box(move(dy: 0.14em, text(
+    font: fonte-roman-8,
+    size: tam-scriptsize,
+  )[#den]))]
 
 // Citação direta com mais de 3 linhas (abntex2: \begin{citacao} ... \end{citacao})
 // Medição exata de TCC_FGA.pdf p.45: x = margem + 142.6pt (~4cm + \leftmargin do \list),
@@ -117,7 +111,12 @@
   context {
     let pnum = numbering("I", contador-parte.get().first())
     registrar-toc("part", num: pnum, title: titulo)
-    [#metadata((bookmark: "Parte " + pnum + " " + if type(titulo) == str { titulo } else { "" }))#label("abnt-bookmark")]
+    [#metadata((
+        bookmark: "Parte "
+          + pnum
+          + " "
+          + if type(titulo) == str { titulo } else { "" },
+      ))#label("abnt-bookmark")]
     set par(first-line-indent: 0pt, justify: false)
     v(225pt)
     align(center)[
@@ -190,7 +189,9 @@
   }
 
   let phys-page = here().page()
-  let markers-here = query(<abnt-page-marker>).filter(m => m.location().page() == phys-page)
+  let markers-here = query(<abnt-page-marker>).filter(m => (
+    m.location().page() == phys-page
+  ))
   for m in markers-here {
     if m.value.tipo == "empty" or m.value.tipo == "part-page" {
       return none
@@ -218,11 +219,19 @@
   } else {
     // abntheadings: número + título em itálico + linha de 0.45pt
     let all-marks = query(<abnt-head-mark>)
-    let left-marks = all-marks.filter(m => m.value.kind == "leftmark" and m.location().page() <= phys-page)
-    let right-marks-here = all-marks.filter(m => m.value.kind == "rightmark" and m.location().page() == phys-page)
-    let right-marks-before = all-marks.filter(m => m.value.kind == "rightmark" and m.location().page() < phys-page)
+    let left-marks = all-marks.filter(m => (
+      m.value.kind == "leftmark" and m.location().page() <= phys-page
+    ))
+    let right-marks-here = all-marks.filter(m => (
+      m.value.kind == "rightmark" and m.location().page() == phys-page
+    ))
+    let right-marks-before = all-marks.filter(m => (
+      m.value.kind == "rightmark" and m.location().page() < phys-page
+    ))
 
-    let lmark = if left-marks.len() > 0 { left-marks.last().value.text } else { [] }
+    let lmark = if left-marks.len() > 0 { left-marks.last().value.text } else {
+      []
+    }
     let rmark = if right-marks-here.len() > 0 {
       right-marks-here.first().value.text
     } else if right-marks-before.len() > 0 {
@@ -320,7 +329,11 @@
   // Fonte monoespaçada (\texttt): LMMono12 regular e LMMonoLt10 negrito
   show raw: set text(font: fonte-mono-12, size: tam-normalsize)
   show strong: it => {
-    show raw: set text(font: fonte-mono-bold, weight: "bold", size: tam-normalsize)
+    show raw: set text(
+      font: fonte-mono-bold,
+      weight: "bold",
+      size: tam-normalsize,
+    )
     it
   }
 
@@ -392,7 +405,9 @@
     set text(font: fonte-roman-12, size: tam-normalsize)
     set par(first-line-indent: 0pt, leading: leading-single-12, justify: false)
     context {
-      let prefix = [#it.supplement #it.counter.display(it.numbering)#it.separator]
+      let prefix = [#it.supplement #it.counter.display(
+          it.numbering,
+        )#it.separator]
       let full = [#prefix#it.body]
       let w = measure(full).width
       let avail = page.width - margem-interna - margem-externa
@@ -405,8 +420,7 @@
           columns: (pw, 1fr),
           column-gutter: 0pt,
           align: (left + top, left + top),
-          prefix,
-          par(justify: true, first-line-indent: 0pt)[#it.body],
+          prefix, par(justify: true, first-line-indent: 0pt)[#it.body],
         )
       }
     }
@@ -439,9 +453,9 @@
     if supp == [] or supp == none {
       link(loc, text(fill: cor-link)[#num-str])
     } else if supp == auto {
-      let auto-supp = if el.func() == figure { el.supplement }
-        else if el.func() == math.equation { [Equação] }
-        else { [Seção] }
+      let auto-supp = if el.func() == figure { el.supplement } else if (
+        el.func() == math.equation
+      ) { [Equação] } else { [Seção] }
       [#auto-supp #link(loc, text(fill: cor-link)[#num-str])]
     } else {
       [#supp #link(loc, text(fill: cor-link)[#num-str])]
@@ -482,7 +496,13 @@
             registrar-leftmark([Apêndice #letra.#h(8pt)#it.body])
             registrar-rightmark([Apêndice #letra.#h(8pt)#it.body])
             registrar-toc("apendice", num: "APÊNDICE " + letra, title: it.body)
-            block(breakable: false, sticky: true, above: 0pt, below: 54pt, width: 100%)[
+            block(
+              breakable: false,
+              sticky: true,
+              above: 0pt,
+              below: 54pt,
+              width: 100%,
+            )[
               #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
               #align(center)[
                 #text(font: fonte-sans-17, size: tam-Huge, weight: "regular")[
@@ -499,7 +519,13 @@
             registrar-leftmark([Anexo #letra.#h(8pt)#it.body])
             registrar-rightmark([Anexo #letra.#h(8pt)#it.body])
             registrar-toc("anexo", num: "ANEXO " + letra, title: it.body)
-            block(breakable: false, sticky: true, above: 0pt, below: 54pt, width: 100%)[
+            block(
+              breakable: false,
+              sticky: true,
+              above: 0pt,
+              below: 54pt,
+              width: 100%,
+            )[
               #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
               #align(center)[
                 #text(font: fonte-sans-17, size: tam-Huge, weight: "regular")[
@@ -515,10 +541,20 @@
           if it.outlined {
             registrar-toc("chapter-unnum", title: it.body)
           }
-          block(breakable: false, sticky: true, above: 0pt, below: 54pt, width: 100%)[
+          block(
+            breakable: false,
+            sticky: true,
+            above: 0pt,
+            below: 54pt,
+            width: 100%,
+          )[
             #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
             #align(center)[
-              #text(font: fonte-sans-17, size: tam-Huge, weight: "regular")[#it.body]
+              #text(
+                font: fonte-sans-17,
+                size: tam-Huge,
+                weight: "regular",
+              )[#it.body]
             ]
           ]
         } else {
@@ -528,15 +564,20 @@
           registrar-leftmark([Capítulo #ch-num.#h(8pt)#it.body])
           registrar-rightmark([Capítulo #ch-num.#h(8pt)#it.body])
           registrar-toc("chapter", num: str(ch-num), title: it.body)
-          block(breakable: false, sticky: true, above: 0pt, below: 54pt, width: 100%)[
+          block(
+            breakable: false,
+            sticky: true,
+            above: 0pt,
+            below: 54pt,
+            width: 100%,
+          )[
             #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
             #set text(font: fonte-sans-17, size: tam-Huge, weight: "regular")
             #grid(
               columns: (auto, 1fr),
               column-gutter: 14pt,
               align: (left + top, left + top),
-              [#ch-num],
-              [#it.body],
+              [#ch-num], [#it.body],
             )
           ]
         }
@@ -551,15 +592,20 @@
           registrar-toc("section", num: num-str, title: it.body)
         }
         v(28pt, weak: true)
-        block(breakable: false, sticky: true, above: 0pt, below: 21pt, width: 100%)[
+        block(
+          breakable: false,
+          sticky: true,
+          above: 0pt,
+          below: 21pt,
+          width: 100%,
+        )[
           #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
           #set text(font: fonte-sans-17, size: tam-Large, weight: "regular")
           #grid(
             columns: (auto, 1fr),
             column-gutter: 16pt,
             align: (left + top, left + top),
-            [#num-str],
-            [#it.body],
+            [#num-str], [#it.body],
           )
         ]
       }
@@ -572,15 +618,20 @@
           registrar-toc("subsection", num: num-str, title: it.body)
         }
         v(26pt, weak: true)
-        block(breakable: false, sticky: true, above: 0pt, below: 14pt, width: 100%)[
+        block(
+          breakable: false,
+          sticky: true,
+          above: 0pt,
+          below: 14pt,
+          width: 100%,
+        )[
           #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
           #set text(font: fonte-sans-12, size: tam-large, weight: "regular")
           #grid(
             columns: (auto, 1fr),
             column-gutter: 14pt,
             align: (left + top, left + top),
-            [#num-str],
-            [#it.body],
+            [#num-str], [#it.body],
           )
         ]
       }
@@ -593,15 +644,24 @@
           registrar-toc("subsubsection", num: num-str, title: it.body)
         }
         v(16pt, weak: true)
-        block(breakable: false, sticky: true, above: 0pt, below: 8pt, width: 100%)[
+        block(
+          breakable: false,
+          sticky: true,
+          above: 0pt,
+          below: 8pt,
+          width: 100%,
+        )[
           #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
-          #set text(font: fonte-sans-12, size: tam-normalsize, weight: "regular")
+          #set text(
+            font: fonte-sans-12,
+            size: tam-normalsize,
+            weight: "regular",
+          )
           #grid(
             columns: (auto, 1fr),
             column-gutter: 12pt,
             align: (left + top, left + top),
-            [#num-str],
-            [#it.body],
+            [#num-str], [#it.body],
           )
         ]
       }
@@ -614,15 +674,24 @@
           registrar-toc("subsubsubsection", num: num-str, title: it.body)
         }
         v(14pt, weak: true)
-        block(breakable: false, sticky: true, above: 0pt, below: 6pt, width: 100%)[
+        block(
+          breakable: false,
+          sticky: true,
+          above: 0pt,
+          below: 6pt,
+          width: 100%,
+        )[
           #set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
-          #set text(font: fonte-sans-12, size: tam-normalsize, weight: "regular")
+          #set text(
+            font: fonte-sans-12,
+            size: tam-normalsize,
+            weight: "regular",
+          )
           #grid(
             columns: (auto, 1fr),
             column-gutter: 12pt,
             align: (left + top, left + top),
-            [#num-str],
-            [#it.body],
+            [#num-str], [#it.body],
           )
         ]
       }

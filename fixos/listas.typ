@@ -6,7 +6,11 @@
 #import "elementos-pretextuais.typ": titulo-pretextual
 
 // Linha pontilhada no padrão LaTeX (\cftdotsep = 4.5 mu -> passo ~9.65pt)
-#let pontilhado(fonte: fonte-roman-12, peso: "regular", tamanho: tam-normalsize) = {
+#let pontilhado(
+  fonte: fonte-roman-12,
+  peso: "regular",
+  tamanho: tam-normalsize,
+) = {
   box(
     width: 1fr,
     repeat(
@@ -27,7 +31,12 @@
 
   context {
     let figs = query(figure.where(kind: kind))
-    set par(first-line-indent: 0pt, justify: false, leading: leading-onehalf-12, spacing: 6pt)
+    set par(
+      first-line-indent: 0pt,
+      justify: false,
+      leading: leading-onehalf-12,
+      spacing: 6pt,
+    )
     set text(font: fonte-roman-12, size: tam-normalsize)
 
     for fig in figs {
@@ -89,13 +98,25 @@
         align: (left + top, left + top),
         link(loc, text(fill: cor-link)[#num]),
         [
-          #link(loc, text(fill: cor-link)[#title])#if show-dots {[#h(4pt)#pontilhado(fonte: dot-font, peso: dot-weight, tamanho: size)#h(4pt)]} else {h(1fr)}#link(loc, text(fill: black)[#page-num])
+          #link(loc, text(fill: cor-link)[#title])#if show-dots {
+            [#h(4pt)#pontilhado(
+                fonte: dot-font,
+                peso: dot-weight,
+                tamanho: size,
+              )#h(4pt)]
+          } else { h(1fr) }#link(loc, text(fill: black)[#page-num])
         ],
       )
     } else {
       // Entrada sem número (Introdução, Referências, APÊNDICES, APÊNDICE A, ANEXOS, ANEXO A)
       pad(left: indent)[
-        #link(loc, text(fill: cor-link)[#title])#if show-dots {[#h(4pt)#pontilhado(fonte: dot-font, peso: dot-weight, tamanho: size)#h(4pt)]} else {h(1fr)}#link(loc, text(fill: black)[#page-num])
+        #link(loc, text(fill: cor-link)[#title])#if show-dots {
+          [#h(4pt)#pontilhado(
+              fonte: dot-font,
+              peso: dot-weight,
+              tamanho: size,
+            )#h(4pt)]
+        } else { h(1fr) }#link(loc, text(fill: black)[#page-num])
       ]
     }
   ]
@@ -155,8 +176,12 @@
           space-above: 20.5pt,
         )
       } else if kind == "chapter-unnum" {
-        let extra = if info.at("postextual", default: false) { 29pt } else { 20.5pt }
-        let titulo-fmt = if info.at("uppercase", default: false) { upper(info.title) } else { info.title }
+        let extra = if info.at("postextual", default: false) { 29pt } else {
+          20.5pt
+        }
+        let titulo-fmt = if info.at("uppercase", default: false) {
+          upper(info.title)
+        } else { info.title }
         _toc-row(
           loc: loc,
           indent: toc-num-width,

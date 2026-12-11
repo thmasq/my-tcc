@@ -11,10 +11,26 @@
 
 // Pilhas de fontes óticas Latin Modern idênticas ao \usepackage{lmodern} do LaTeX
 // (com fallback gracioso caso o ambiente não possua otf-latin-modern)
-#let fonte-roman-12 = ("Latin Modern Roman 12", "LMRoman10", "New Computer Modern")
-#let fonte-roman-10 = ("LMRoman10", "Latin Modern Roman 12", "New Computer Modern")
-#let fonte-roman-8 = ("Latin Modern Roman 8", "LMRoman10", "New Computer Modern")
-#let fonte-roman-7 = ("Latin Modern Roman 7", "LMRoman10", "New Computer Modern")
+#let fonte-roman-12 = (
+  "Latin Modern Roman 12",
+  "LMRoman10",
+  "New Computer Modern",
+)
+#let fonte-roman-10 = (
+  "LMRoman10",
+  "Latin Modern Roman 12",
+  "New Computer Modern",
+)
+#let fonte-roman-8 = (
+  "Latin Modern Roman 8",
+  "LMRoman10",
+  "New Computer Modern",
+)
+#let fonte-roman-7 = (
+  "Latin Modern Roman 7",
+  "LMRoman10",
+  "New Computer Modern",
+)
 #let fonte-sans-17 = ("Latin Modern Sans 17", "LMSans10", "Liberation Sans")
 #let fonte-sans-12 = ("Latin Modern Sans 12", "LMSans10", "Liberation Sans")
 #let fonte-sans-10 = ("LMSans10", "Latin Modern Sans 12", "Liberation Sans")
@@ -74,16 +90,22 @@
 // Cada entrada: (kind: "part" | "part-apendices" | "part-anexos" | "chapter" | "chapter-unnum" | "apendice" | "anexo" | "section" | "subsection" | "subsubsection" | "subsubsubsection", num: str, title: content, title-str: str)
 #let registrar-toc(kind, num: "", title: [], title-str: "") = {
   [#metadata((
-    kind: kind,
-    num: num,
-    title: title,
-    title-str: title-str,
-  ))#label("abnt-toc-entry")]
+      kind: kind,
+      num: num,
+      title: title,
+      title-str: title-str,
+    ))#label("abnt-toc-entry")]
 }
 
 // Metadados para cabeçalhos correntes (leftmark = capítulo, rightmark = seção)
-#let registrar-leftmark(texto) = [#metadata((kind: "leftmark", text: texto))#label("abnt-head-mark")]
-#let registrar-rightmark(texto) = [#metadata((kind: "rightmark", text: texto))#label("abnt-head-mark")]
+#let registrar-leftmark(texto) = [#metadata((
+    kind: "leftmark",
+    text: texto,
+  ))#label("abnt-head-mark")]
+#let registrar-rightmark(texto) = [#metadata((
+    kind: "rightmark",
+    text: texto,
+  ))#label("abnt-head-mark")]
 
 // Estado que sinaliza páginas em branco inseridas por \cleardoublepage
 #let estado-em-branco = state("abnt-em-branco", false)

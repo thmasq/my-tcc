@@ -16,7 +16,12 @@
 ) = {
   // Página da capa com imagem de fundo em página inteira (A4)
   page(
-    margin: (left: margem-interna, right: margem-externa, top: margem-superior, bottom: margem-inferior),
+    margin: (
+      left: margem-interna,
+      right: margem-externa,
+      top: margem-superior,
+      bottom: margem-inferior,
+    ),
     numbering: none,
     header: none,
     footer: none,
@@ -26,7 +31,11 @@
       ]
     },
   )[
-    #set par(first-line-indent: 0pt, leading: leading-onehalf-12, spacing: 13.7pt)
+    #set par(
+      first-line-indent: 0pt,
+      leading: leading-onehalf-12,
+      spacing: 13.7pt,
+    )
     #set text(font: fonte-roman-12, size: tam-large)
 
     // \vspace*{2.9in} + offset inicial do ambiente \center do abnTeX2

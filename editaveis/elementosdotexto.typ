@@ -30,7 +30,9 @@ Equações matemáticas devem ser numeradas seqüencialmente e alinhadas a esque
 
 Referências a equações no corpo do texto devem ser feitas como “Eq. @eqn01[]” quando no meio de uma frase ou como “Equação @eqn01[]” quando no inicio de uma sentença. Um espaçamento de 11 pontos deve ser deixado acima, abaixo e entre equações subseqüentes. Para uma apresentação compacta das equações deve-se usar os símbolos e expressões matemáticos mais adequados e parênteses para evitar ambigüidades em denominadores. Os símbolos usados nas equações citados no texto devem apresentar exatamente a mesma formatação usada nas equações.
 
-$ (d bold(upright(C))) / (d w) = (d u) / (d w) dot bold(upright(F))_u + (d v) / (d w) dot bold(upright(F))_v $ <eqn01>
+$
+  (d bold(upright(C))) / (d w) = (d u) / (d w) dot bold(upright(F))_u + (d v) / (d w) dot bold(upright(F))_v
+$ <eqn01>
 
 O significado de todos os símbolos mostrados nas equações deve ser apresentado na lista de símbolos no inicio do trabalho, embora, em certas circunstancias o autor possa para maior clareza descrever o significado de certos símbolos no corpo do texto, logo após a equação.
 
@@ -83,10 +85,18 @@ Cada tabela deve ser posicionada o mais próxima possível da primeira citação
       [*Property 1* (%)],
       [*Property 2* [$mu m$]],
     ),
-    [Process 1], [40.0], [22.7],
-    [Process 2], [48.4], [13.9],
-    [Process 3], [39.0], [22.5],
-    [Process 4], [45.3], [28.5],
+    [Process 1],
+    [40.0],
+    [22.7],
+    [Process 2],
+    [48.4],
+    [13.9],
+    [Process 3],
+    [39.0],
+    [22.5],
+    [Process 4],
+    [45.3],
+    [28.5],
   ),
   caption: [Propriedades obtidades após processamento],
 ) <tab01>

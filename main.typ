@@ -1,6 +1,5 @@
 // ============================================================================
 // main.typ — Modelo de TCC da Faculdade UnB Gama (FGA) em Typst
-// Espelho fiel de template-latex-tcc/latex/tcc.tex (abnTeX2 + customizacoes.sty)
 // ============================================================================
 #import "fixos/template.typ": *
 #import "editaveis/informacoes.typ" as info
@@ -52,7 +51,7 @@
   cdu: info.cdu,
 )
 
-#include "editaveis/errata.typ"
+// #include "editaveis/errata.typ"
 
 #folha-de-aprovacao(
   autor: info.autor,
@@ -68,9 +67,9 @@
   ),
 )
 
-#include "editaveis/dedicatoria.typ"
-#include "editaveis/agradecimentos.typ"
-#include "editaveis/epigrafe.typ"
+// #include "editaveis/dedicatoria.typ"
+// #include "editaveis/agradecimentos.typ"
+// #include "editaveis/epigrafe.typ"
 #include "editaveis/resumo.typ"
 #include "editaveis/abstract.typ"
 
@@ -99,5 +98,5 @@
 #postextual()
 
 #referencias(bib-raw)
-#include "editaveis/apendices.typ"
-#include "editaveis/anexos.typ"
+// #include "editaveis/apendices.typ"
+// #include "editaveis/anexos.typ"

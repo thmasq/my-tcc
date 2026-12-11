@@ -75,7 +75,12 @@
   v(0.7cm)
 
   align(center)[
-    #set par(first-line-indent: 0pt, justify: false, leading: leading-single-12, spacing: 11pt)
+    #set par(
+      first-line-indent: 0pt,
+      justify: false,
+      leading: leading-single-12,
+      spacing: 11pt,
+    )
     #set text(font: fonte-roman-12, size: tam-large)
     #local
     #parbreak()

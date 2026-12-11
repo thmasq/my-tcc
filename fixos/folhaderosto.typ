@@ -20,7 +20,12 @@
   // Bookmark PDF invisível para Folha de Rosto
   [#metadata((bookmark: "Folha de rosto"))#label("abnt-bookmark")]
 
-  set par(first-line-indent: 0pt, justify: false, leading: leading-onehalf-12, spacing: 14.2pt)
+  set par(
+    first-line-indent: 0pt,
+    justify: false,
+    leading: leading-onehalf-12,
+    spacing: 14.2pt,
+  )
 
   v(2.5pt)
   align(center)[

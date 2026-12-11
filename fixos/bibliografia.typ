@@ -14,26 +14,87 @@
   let out = s
   // Acentos comuns em BibTeX português/inglês/francês/espanhol
   let mapa = (
-    ("{\\c c}", "ç"), ("{\\c C}", "Ç"), ("\\c{c}", "ç"), ("\\c{C}", "Ç"), ("\\c c", "ç"),
-    ("{\\'a}", "á"), ("{\\'e}", "é"), ("{\\'i}", "í"), ("{\\'o}", "ó"), ("{\\'u}", "ú"),
-    ("{\\'A}", "Á"), ("{\\'E}", "É"), ("{\\'I}", "Í"), ("{\\'O}", "Ó"), ("{\\'U}", "Ú"),
-    ("\\'{a}", "á"), ("\\'{e}", "é"), ("\\'{i}", "í"), ("\\'{o}", "ó"), ("\\'{u}", "ú"),
-    ("\\'{A}", "Á"), ("\\'{E}", "É"), ("\\'{I}", "Í"), ("\\'{O}", "Ó"), ("\\'{U}", "Ú"),
-    ("\\'a", "á"), ("\\'e", "é"), ("\\'i", "í"), ("\\'o", "ó"), ("\\'u", "ú"),
-    ("\\'A", "Á"), ("\\'E", "É"), ("\\'I", "Í"), ("\\'O", "Ó"), ("\\'U", "Ú"),
-    ("{\\~a}", "ã"), ("{\\~o}", "õ"), ("{\\~n}", "ñ"),
-    ("{\\~A}", "Ã"), ("{\\~O}", "Õ"), ("{\\~N}", "Ñ"),
-    ("\\~{a}", "ã"), ("\\~{o}", "õ"), ("\\~{n}", "ñ"),
-    ("\\~a", "ã"), ("\\~o", "õ"), ("\\~n", "ñ"),
-    ("\\~A", "Ã"), ("\\~O", "Õ"), ("\\~N", "Ñ"),
-    ("{\\^a}", "â"), ("{\\^e}", "ê"), ("{\\^i}", "î"), ("{\\^o}", "ô"), ("{\\^u}", "û"),
-    ("{\\^A}", "Â"), ("{\\^E}", "Ê"), ("{\\^O}", "Ô"),
-    ("\\^{a}", "â"), ("\\^{e}", "ê"), ("\\^{o}", "ô"),
-    ("\\^a", "â"), ("\\^e", "ê"), ("\\^i", "î"), ("\\^o", "ô"), ("\\^u", "û"),
-    ("\\^A", "Â"), ("\\^E", "Ê"), ("\\^O", "Ô"),
-    ("{\\`a}", "à"), ("{\\`e}", "è"), ("\\`{a}", "à"), ("\\`a", "à"), ("\\`A", "À"),
-    ("{\\\"u}", "ü"), ("{\\\"o}", "ö"), ("{\\\"a}", "ä"),
-    ("\\\"{u}", "ü"), ("\\\"u", "ü"), ("\\\"o", "ö"), ("\\\"a", "ä"),
+    ("{\\c c}", "ç"),
+    ("{\\c C}", "Ç"),
+    ("\\c{c}", "ç"),
+    ("\\c{C}", "Ç"),
+    ("\\c c", "ç"),
+    ("{\\'a}", "á"),
+    ("{\\'e}", "é"),
+    ("{\\'i}", "í"),
+    ("{\\'o}", "ó"),
+    ("{\\'u}", "ú"),
+    ("{\\'A}", "Á"),
+    ("{\\'E}", "É"),
+    ("{\\'I}", "Í"),
+    ("{\\'O}", "Ó"),
+    ("{\\'U}", "Ú"),
+    ("\\'{a}", "á"),
+    ("\\'{e}", "é"),
+    ("\\'{i}", "í"),
+    ("\\'{o}", "ó"),
+    ("\\'{u}", "ú"),
+    ("\\'{A}", "Á"),
+    ("\\'{E}", "É"),
+    ("\\'{I}", "Í"),
+    ("\\'{O}", "Ó"),
+    ("\\'{U}", "Ú"),
+    ("\\'a", "á"),
+    ("\\'e", "é"),
+    ("\\'i", "í"),
+    ("\\'o", "ó"),
+    ("\\'u", "ú"),
+    ("\\'A", "Á"),
+    ("\\'E", "É"),
+    ("\\'I", "Í"),
+    ("\\'O", "Ó"),
+    ("\\'U", "Ú"),
+    ("{\\~a}", "ã"),
+    ("{\\~o}", "õ"),
+    ("{\\~n}", "ñ"),
+    ("{\\~A}", "Ã"),
+    ("{\\~O}", "Õ"),
+    ("{\\~N}", "Ñ"),
+    ("\\~{a}", "ã"),
+    ("\\~{o}", "õ"),
+    ("\\~{n}", "ñ"),
+    ("\\~a", "ã"),
+    ("\\~o", "õ"),
+    ("\\~n", "ñ"),
+    ("\\~A", "Ã"),
+    ("\\~O", "Õ"),
+    ("\\~N", "Ñ"),
+    ("{\\^a}", "â"),
+    ("{\\^e}", "ê"),
+    ("{\\^i}", "î"),
+    ("{\\^o}", "ô"),
+    ("{\\^u}", "û"),
+    ("{\\^A}", "Â"),
+    ("{\\^E}", "Ê"),
+    ("{\\^O}", "Ô"),
+    ("\\^{a}", "â"),
+    ("\\^{e}", "ê"),
+    ("\\^{o}", "ô"),
+    ("\\^a", "â"),
+    ("\\^e", "ê"),
+    ("\\^i", "î"),
+    ("\\^o", "ô"),
+    ("\\^u", "û"),
+    ("\\^A", "Â"),
+    ("\\^E", "Ê"),
+    ("\\^O", "Ô"),
+    ("{\\`a}", "à"),
+    ("{\\`e}", "è"),
+    ("\\`{a}", "à"),
+    ("\\`a", "à"),
+    ("\\`A", "À"),
+    ("{\\\"u}", "ü"),
+    ("{\\\"o}", "ö"),
+    ("{\\\"a}", "ä"),
+    ("\\\"{u}", "ü"),
+    ("\\\"u", "ü"),
+    ("\\\"o", "ö"),
+    ("\\\"a", "ä"),
     ("---", "—"),
     ("--", "–"),
   )
@@ -97,7 +158,14 @@
 
     // Lê tipo da entrada
     let etype = ""
-    while i < n and chars.at(i) != "{" and chars.at(i) != "(" and chars.at(i) != " " and chars.at(i) != "\n" and chars.at(i) != "\t" {
+    while (
+      i < n
+        and chars.at(i) != "{"
+        and chars.at(i) != "("
+        and chars.at(i) != " "
+        and chars.at(i) != "\n"
+        and chars.at(i) != "\t"
+    ) {
       etype += chars.at(i)
       i += 1
     }
@@ -115,8 +183,9 @@
     if etype in ("comment", "preamble", "string") {
       let depth = 1
       while i < n and depth > 0 {
-        if chars.at(i) == "{" { depth += 1 }
-        else if chars.at(i) == "}" { depth -= 1 }
+        if chars.at(i) == "{" { depth += 1 } else if chars.at(i) == "}" {
+          depth -= 1
+        }
         i += 1
       }
       continue
@@ -185,10 +254,16 @@
         let depth = 0
         while i < n {
           let c = chars.at(i)
-          if c == "{" { depth += 1; fval += c }
-          else if c == "}" { if depth > 0 { depth -= 1 }; fval += c }
-          else if c == "\"" and depth == 0 { i += 1; break }
-          else { fval += c }
+          if c == "{" {
+            depth += 1
+            fval += c
+          } else if c == "}" {
+            if depth > 0 { depth -= 1 }
+            fval += c
+          } else if c == "\"" and depth == 0 {
+            i += 1
+            break
+          } else { fval += c }
           i += 1
         }
       } else {
@@ -218,7 +293,9 @@
 // ============================================================================
 #let _parse-single-author(raw) = {
   let clean = _strip-braces(raw).trim()
-  if clean == "" { return (surname: "", initials: "", full-given: "", is-org: false) }
+  if clean == "" {
+    return (surname: "", initials: "", full-given: "", is-org: false)
+  }
 
   // Se for entidade em maiúsculas ou palavra única sem vírgula (ex: INMETRO)
   if not clean.contains(",") and not clean.contains(" ") {
@@ -276,7 +353,9 @@
   }
   if "organization" in f and f.organization.trim() != "" {
     let org-full = _strip-braces(f.organization)
-    let org-short = if "org-short" in f { _strip-braces(f.at("org-short")) } else { org-full }
+    let org-short = if "org-short" in f {
+      _strip-braces(f.at("org-short"))
+    } else { org-full }
     return (
       list: (),
       is-org: true,
@@ -312,10 +391,19 @@
   // Normaliza acentos para ordenação alfabética brasileira
   let norm = primary + " " + yr + " " + title
   for (a, b) in (
-    ("Á", "A"), ("À", "A"), ("Â", "A"), ("Ã", "A"),
-    ("É", "E"), ("Ê", "E"), ("Í", "I"),
-    ("Ó", "O"), ("Ô", "O"), ("Õ", "O"),
-    ("Ú", "U"), ("Ü", "U"), ("Ç", "C"),
+    ("Á", "A"),
+    ("À", "A"),
+    ("Â", "A"),
+    ("Ã", "A"),
+    ("É", "E"),
+    ("Ê", "E"),
+    ("Í", "I"),
+    ("Ó", "O"),
+    ("Ô", "O"),
+    ("Õ", "O"),
+    ("Ú", "U"),
+    ("Ü", "U"),
+    ("Ç", "C"),
   ) {
     norm = norm.replace(a, b)
   }
@@ -356,9 +444,9 @@
   }
 
   let fmt-name(a) = {
-    if a.is-org { a.surname }
-    else if prose { a.surname }
-    else { upper(a.surname) }
+    if a.is-org { a.surname } else if prose { a.surname } else {
+      upper(a.surname)
+    }
   }
 
   if list.len() == 1 {
@@ -371,9 +459,21 @@
     }
   } else if list.len() == 3 {
     if prose {
-      fmt-name(list.at(0)) + ", " + fmt-name(list.at(1)) + " e " + fmt-name(list.at(2))
+      (
+        fmt-name(list.at(0))
+          + ", "
+          + fmt-name(list.at(1))
+          + " e "
+          + fmt-name(list.at(2))
+      )
     } else {
-      fmt-name(list.at(0)) + "; " + fmt-name(list.at(1)) + "; " + fmt-name(list.at(2))
+      (
+        fmt-name(list.at(0))
+          + "; "
+          + fmt-name(list.at(1))
+          + "; "
+          + fmt-name(list.at(2))
+      )
     }
   } else {
     // >3 autores: primeiro autor + et al.
@@ -454,21 +554,19 @@
 #let cites(..chaves) = {
   let lista = chaves.pos()
   [(#for (idx, ch) in lista.enumerate() {
-    let k = if type(ch) == label { str(ch) } else { str(ch) }
-    _registrar-citacao(k)
-    context {
-      let db = estado-bib.get()
-      if k in db {
-        let entry = db.at(k)
-        let yr = entry.fields.at("year", default: "s.d.")
-        let author-str = _format-cite-author(entry, prose: false)
-        [#_render-cite-link(k, author-str), #_render-cite-link(k, yr)]
-      } else {
-        text(fill: red)[#k?]
+      let k = if type(ch) == label { str(ch) } else { str(ch) }
+      _registrar-citacao(k)
+      context {
+        let db = estado-bib.get()
+        if k in db {
+          let entry = db.at(k)
+          let yr = entry.fields.at("year", default: "s.d.")
+          let author-str = _format-cite-author(entry, prose: false)
+          [#_render-cite-link(k, author-str), #_render-cite-link(k, yr)]
+        } else { text(fill: red)[#k?] }
       }
-    }
-    if idx < lista.len() - 1 { [; ] }
-  })]
+      if idx < lista.len() - 1 { [; ] }
+    })]
 }
 
 // ============================================================================
@@ -490,12 +588,16 @@
   let pages = if "pages" in f { _strip-braces(f.pages) } else { none }
   let isbn = if "isbn" in f { _strip-braces(f.isbn) } else { none }
   let url = if "url" in f { f.url.trim() } else { none }
-  let url-date = if "urlaccessdate" in f { _strip-braces(f.urlaccessdate) } else { none }
+  let url-date = if "urlaccessdate" in f {
+    _strip-braces(f.urlaccessdate)
+  } else { none }
 
   // Monta conteúdo conforme o tipo BibTeX (reproduzindo abntex2-alf.bst)
   let body = if t == "book" {
     let titulo-fmt = emph(_strip-braces(raw-title))
-    let sub-fmt = if raw-subtitle != "" { [: #_sentence-case(raw-subtitle)] } else { [] }
+    let sub-fmt = if raw-subtitle != "" {
+      [: #_sentence-case(raw-subtitle)]
+    } else { [] }
     let ed-fmt = if ed != none {
       let ed-clean = if ed.ends-with(".") { ed } else { ed + "." }
       [ #ed-clean ed.]
@@ -514,7 +616,9 @@
     [#author-block #titulo-fmt#sub-fmt.#ed-fmt#loc-pub#pg-fmt#isbn-fmt]
   } else if t == "manual" {
     let titulo-fmt = emph(_strip-braces(raw-title))
-    let sub-fmt = if raw-subtitle != "" { [: #_sentence-case(raw-subtitle)] } else { [] }
+    let sub-fmt = if raw-subtitle != "" {
+      [: #_sentence-case(raw-subtitle)]
+    } else { [] }
     let loc-yr = if addr != none { [ #addr, #yr.] } else { [ #yr.] }
     let pg-fmt = if pages != none { [ #pages p.] } else { [] }
     [#author-block #titulo-fmt#sub-fmt.#loc-yr#pg-fmt]
@@ -558,7 +662,9 @@
   } else if t == "mastersthesis" or t == "phdthesis" {
     let titulo-fmt = emph(_strip-braces(raw-title))
     let school = _strip-braces(f.at("school", default: ""))
-    let tipo-tese = if t == "phdthesis" { "Tese (Doutorado)" } else { "Dissertação (Mestrado)" }
+    let tipo-tese = if t == "phdthesis" { "Tese (Doutorado)" } else {
+      "Dissertação (Mestrado)"
+    }
     let loc-str = if addr != none { [, #addr] } else { [] }
     [#author-block #titulo-fmt. #yr. #tipo-tese — #school#loc-str, #yr.]
   } else {
@@ -641,13 +747,13 @@
   registrar-leftmark(titulo)
   registrar-rightmark(titulo)
   [#metadata((
-    kind: "chapter-unnum",
-    num: "",
-    title: [#titulo],
-    title-str: titulo,
-    uppercase: true,
-    postextual: true,
-  ))#label("abnt-toc-entry")]
+      kind: "chapter-unnum",
+      num: "",
+      title: [#titulo],
+      title-str: titulo,
+      uppercase: true,
+      postextual: true,
+    ))#label("abnt-toc-entry")]
   [#metadata((bookmark: titulo))#label("abnt-bookmark")]
 
   // Título "Referências" centralizado (LMSans17 24.79pt, sem negrito)
@@ -692,7 +798,9 @@
       let locs = cite-map.at(entry.key, default: ())
       let br = if mostrar-backref { _format-backref(locs) } else { [] }
       block(breakable: true, above: 0pt, below: 16pt)[
-        #metadata((bib-entry: entry.key))#label("abnt-bib-" + entry.key)#_format-bib-entry(entry, br)
+        #metadata((bib-entry: entry.key))#label(
+          "abnt-bib-" + entry.key,
+        )#_format-bib-entry(entry, br)
       ]
     }
   }

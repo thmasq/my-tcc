@@ -89,9 +89,7 @@
       par(first-line-indent: 0pt, justify: true)[
         #strong[#palavras-chave-rotulo]: #if type(palavras-chave) == array {
           palavras-chave.join(". ") + "."
-        } else {
-          palavras-chave
-        }
+        } else { palavras-chave }
       ]
     }
   }
