@@ -309,8 +309,8 @@
     spacing: leading-onehalf-12 + parskip-abnt,
   )
 
-  // Fonte matemática Latin Modern Math
-  show math.equation: set text(font: fonte-math, size: tam-normalsize)
+  // Fonte matemática Latin Modern Math (herda o tamanho de fonte do contexto)
+  show math.equation: set text(font: fonte-math)
 
   // Equações numeradas por capítulo: (3.1), (3.2)
   set math.equation(
@@ -326,13 +326,13 @@
     v(12pt, weak: true)
   }
 
-  // Fonte monoespaçada (\texttt): LMMono12 regular e LMMonoLt10 negrito
-  show raw: set text(font: fonte-mono-12, size: tam-normalsize)
+  // Fonte monoespaçada (\texttt): escala relativa (1.0em) para acompanhar corpo, notas, tabelas e diagramas
+  show raw: set text(font: fonte-mono-12, size: 1.0em)
   show strong: it => {
     show raw: set text(
       font: fonte-mono-bold,
       weight: "bold",
-      size: tam-normalsize,
+      size: 1.0em,
     )
     it
   }
@@ -388,9 +388,9 @@
     spacing: 16pt,
   )
 
-  // Figuras e Tabelas: numeração contínua, legenda de tabela ACIMA e de figura ABAIXO,
-  // separador " – " (abntex2 \ABNTEXcaptiondelim), fonte 12pt LMRoman12
-  set figure(gap: 11pt)
+  // Figuras e Tabelas (ABNT NBR 14724): legenda ACIMA do elemento em fonte menor (10pt),
+  // espaçamento simples, rótulo em negrito e separador " – "
+  set figure(gap: 8pt)
   show figure: it => {
     v(14pt, weak: true)
     it
@@ -398,14 +398,13 @@
   }
   show figure.where(kind: image): set figure(supplement: [Figura])
   show figure.where(kind: table): set figure(supplement: [Tabela])
-  show figure.where(kind: table): set figure.caption(position: top)
-  set figure.caption(separator: [ – ])
+  set figure.caption(position: top, separator: [ – ])
 
   show figure.caption: it => {
-    set text(font: fonte-roman-12, size: tam-normalsize)
-    set par(first-line-indent: 0pt, leading: leading-single-12, justify: false)
+    set text(font: fonte-roman-10, size: tam-footnotesize)
+    set par(first-line-indent: 0pt, leading: leading-single-10, justify: false)
     context {
-      let prefix = [#it.supplement #it.counter.display(
+      let prefix = strong[#it.supplement #it.counter.display(
           it.numbering,
         )#it.separator]
       let full = [#prefix#it.body]
@@ -414,7 +413,6 @@
       if w <= avail {
         align(center)[#full]
       } else {
-        // \hangcaption do memoir para legendas com mais de uma linha
         let pw = measure(prefix).width
         grid(
           columns: (pw, 1fr),
