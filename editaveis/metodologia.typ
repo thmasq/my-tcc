@@ -1,12 +1,90 @@
 #import "../fixos/template.typ": *
 #import "@preview/zap:0.6.0"
-#import "dados_experimentos.typ": c, der, fmt, fonte
+#import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
+#import "dados_experimentos.typ": c, der, fmt, fonte, stroke-ibge
 
 = Metodologia <cap:metodologia>
 
-== Classificação da Pesquisa e Abordagem Metodológica
+== Classificação da Pesquisa e Abordagem Metodológica <sec-classificacao-metodo>
 
-// A redigir na Etapa 2.
+Este trabalho caracteriza-se como pesquisa de natureza aplicada, com abordagem predominantemente quantitativa e delineamento experimental e exploratório. A investigação parte de um sistema operacional preexistente, a plataforma V-FES-Cycling @sousa2026, e adota uma condução orientada por medições: nenhuma modificação arquitetural ou de _hardware_ é assumida como obrigatória antes de quantificar a origem dos gargalos e o impacto de cada limitação na experiência em Realidade Virtual (RV) e na segurança operacional.
+
+O processo de desenvolvimento organiza-se em quatro fases encadeadas (@fig-fluxo-metodo), divididas entre as etapas já executadas (Fases 1 e 2, incluindo a prototipagem exploratória inicial) e as etapas planejadas para a continuidade do trabalho (Fases 3 e 4):
+
+1. *Diagnóstico e linha de base:* auditoria estática do código C++ da _Unreal Engine_ 5.4.4, aplicação de _patches_ corretivos para defeitos evidentes de concorrência e medição em bancada do enlace atual (`STM32F765`, `UART5`, `HC-05` e Windows) sem alterar o _firmware_ do triciclo.
+2. *Especificação de requisitos e frentes de melhoria:* definição quantitativa de atributos de qualidade de produto de _software_ com base no modelo ISO/IEC 25010 @iso25010_2023 e em princípios de segurança para dispositivos eletromédicos e _software_ médico #cites(<iec60601_1>, <iec60601_2_10>, <iec62304>), seguida pelo desenho de frentes independentes de intervenção nas três camadas do sistema.
+3. *Intervenção incremental e medição no motor gráfico:* perfilamento quantitativo dentro da _Unreal Engine_ 5.4.4, implementação das melhorias de _software_ e _firmware_ sem alteração de _hardware_ (desacoplamento de plataforma, suavização temporal e supervisor _deadman_ local no `STM32F765`) e deliberação conjunta com a coordenação técnica do projeto sobre eventual evolução do enlace sem fio.
+4. *Validação integrada:* verificação em bancada de cada requisito quantificado, incluindo validação elétrica do estado seguro com carga resistiva (sem paciente), ensaios de estabilidade e avaliação de portabilidade.
+
+#figure(
+  kind: image,
+  caption: [Fluxo metodológico em quatro fases orientado por evidências, distinguindo etapas executadas e planejadas],
+  [
+    #set text(size: 8.5pt)
+    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt)
+    #diagram(
+      spacing: (0.85cm, 0.9cm),
+      node-stroke: 0.7pt,
+      edge-stroke: 0.75pt,
+
+      node(
+        (0, 0),
+        align(center)[*Fase 1 (Concluída)*\ Diagnóstico e\ Linha de Base\ #text(size: 7.5pt)[Auditoria UE5 +\ Bancada 24 MHz]],
+        name: <f1>,
+        width: 3.1cm,
+        fill: rgb("#EFF6FF"),
+        stroke: rgb("#1D4ED8"),
+        inset: 5pt,
+        corner-radius: 3pt,
+      ),
+      node(
+        (1, 0),
+        align(center)[*Fase 2 (Concluída)*\ Requisitos e\ Arquitetura\ #text(size: 7.5pt)[ISO/IEC 25010 +\ Frentes e PoC]],
+        name: <f2>,
+        width: 3.1cm,
+        fill: rgb("#EFF6FF"),
+        stroke: rgb("#1D4ED8"),
+        inset: 5pt,
+        corner-radius: 3pt,
+      ),
+      node(
+        (2, 0),
+        align(center)[*Fase 3 (Planejada)*\ Intervenção\ Incremental\ #text(size: 7.5pt)[Perfilamento UE5,\ _Deadman_ e Port.]],
+        name: <f3>,
+        width: 3.1cm,
+        fill: rgb("#ECFDF5"),
+        stroke: rgb("#059669"),
+        inset: 5pt,
+        corner-radius: 3pt,
+      ),
+      node(
+        (3, 0),
+        align(center)[*Fase 4 (Planejada)*\ Validação\ Experimental\ #text(size: 7.5pt)[Carga resistiva,\ UE5 e Relatório]],
+        name: <f4>,
+        width: 3.1cm,
+        fill: rgb("#ECFDF5"),
+        stroke: rgb("#059669"),
+        inset: 5pt,
+        corner-radius: 3pt,
+      ),
+
+      edge(<f1>, <f2>, "-|>"),
+      edge(<f2>, <f3>, "-|>"),
+      edge(<f3>, <f4>, "-|>"),
+      edge(
+        <f3.south>,
+        <f2.south>,
+        "..|>",
+        bend: 32deg,
+        label: [Decisão de enlace orientada por dados],
+        label-side: left,
+        label-sep: 6pt,
+        stroke: rgb("#64748B"),
+      ),
+    )
+    #fonte([Elaborado pelo autor (2026).])
+  ],
+) <fig-fluxo-metodo>
 
 == Estratégia de Mensuração e Instrumentação <sec-instrumentacao>
 
@@ -89,35 +167,11 @@ $ <eq-pareamento-bt>
         ),
       )
 
-      line(
-        "winpc.pin3",
-        ("winpc.pin3", "-|", (2.65, 0)),
-        (2.65, 4.45),
-        stroke: 0.7pt,
-      )
-      antenna(
-        "ant_pc",
-        (2.65, 4.45),
-        distance: 0.35,
-        number: 3,
-        spacing: 0.22,
-        length: 0.32,
-      )
+      line("winpc.pin3", ("winpc.pin3", "-|", (2.65, 0)), (2.65, 4.45), stroke: 0.7pt)
+      antenna("ant_pc", (2.65, 4.45), distance: 0.35, number: 3, spacing: 0.22, length: 0.32)
 
-      line(
-        "stm32.pin1",
-        ("stm32.pin1", "-|", (8.3, 0)),
-        (8.3, 4.45),
-        stroke: 0.7pt,
-      )
-      antenna(
-        "ant_hc",
-        (8.3, 4.45),
-        distance: 0.35,
-        number: 3,
-        spacing: 0.22,
-        length: 0.32,
-      )
+      line("stm32.pin1", ("stm32.pin1", "-|", (8.3, 0)), (8.3, 4.45), stroke: 0.7pt)
+      antenna("ant_hc", (8.3, 4.45), distance: 0.35, number: 3, spacing: 0.22, length: 0.32)
 
       line(
         (3.2, 4.95),
@@ -125,10 +179,9 @@ $ <eq-pareamento-bt>
         stroke: (paint: rgb("#DC2626"), thickness: 0.9pt, dash: "dashed"),
         mark: (start: ">", end: ">", scale: 0.65),
       )
-      content((5.4, 5.28), text(
-        size: 8.5pt,
-        fill: rgb("#B91C1C"),
-      )[*Enlace Bluetooth Clássico SPP*])
+      content((5.45, 5.50), align(center)[
+        #text(size: 8.0pt, fill: rgb("#B91C1C"))[*Enlace Bluetooth*\ *Clássico SPP*]
+      ])
 
       mcu(
         "fx2",
@@ -148,28 +201,9 @@ $ <eq-pareamento-bt>
         ),
       )
 
-      line(
-        "winpc.pin1",
-        ("winpc.pin1", "-|", (-3.4, 0)),
-        ("fx2.pin1", "-|", (-3.4, 0)),
-        "fx2.pin1",
-        stroke: 0.7pt,
-      )
-
-      line(
-        "stm32.pin2",
-        ("stm32.pin2", "-|", (7.7, 0)),
-        ("fx2.pin2", "-|", (7.7, 0)),
-        "fx2.pin2",
-        stroke: 0.7pt,
-      )
-      line(
-        "stm32.pin3",
-        ("stm32.pin3", "-|", (8.2, 0)),
-        ("fx2.pin3", "-|", (8.2, 0)),
-        "fx2.pin3",
-        stroke: 0.7pt,
-      )
+      line("winpc.pin1", ("winpc.pin1", "-|", (-3.4, 0)), ("fx2.pin1", "-|", (-3.4, 0)), "fx2.pin1", stroke: 0.7pt)
+      line("stm32.pin2", ("stm32.pin2", "-|", (7.7, 0)), ("fx2.pin2", "-|", (7.7, 0)), "fx2.pin2", stroke: 0.7pt)
+      line("stm32.pin3", ("stm32.pin3", "-|", (8.2, 0)), ("fx2.pin3", "-|", (8.2, 0)), "fx2.pin3", stroke: 0.7pt)
 
       line("winpc.pin2", ("winpc.pin2", "-|", (-2.9, 0)), stroke: 0.7pt)
       earth("gnd_w", ("winpc.pin2", "-|", (-2.9, 0)), distance: 0.35)
@@ -187,7 +221,7 @@ A partir dos três carimbos `QPC` no Windows e das bordas amostradas em `CH0` (`
 3. `uart_resp_wire_us` ($t_"CH1, stop" - t_"CH1, start"$): duração física da resposta de #der.mb_resp_3reg_b~bytes (#c.mb_regs_prat registradores) no pino `PB13` (valor nominal de #fmt(der.uart_resp_3reg_us)~µs). A soma das três parcelas define o tempo total na placa, `bike_total_us` ($t_"CH1, stop" - t_"CH0, start"$).
 4. `bt_total_us` ($"total_rtt_us" - "bike_total_us"$): parcela consumida fora da placa do triciclo (pilha Bluetooth do Windows, enlace aéreo de ida e volta e eventual fragmentação no `HC-05`).
 5. *Subdivisão auxiliar e classificação bimodal:* `bt_spp_air_us` ($(t_"rx, 1ºB" - t_"tx") - "bike_total_us"$) estima o trajeto aéreo até a chegada do primeiro byte ao Windows, enquanto `rx_frame_span_us` ($t_"rx, fim" - t_"rx, 1ºB"$) mede a janela entre `ser.read(1)` e #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")"). O limiar de 1~ms separa entregas em bloco único ($< 1 " ms"$) de entregas fragmentadas em dois ou mais pacotes RFCOMM/SPP ($>= 1 " ms"$). Enquanto a separação entre `bike_total_us` e `bt_total_us` é exata, essa subdivisão auxiliar é aproximada: o `HC-05` pode encaminhar o primeiro fragmento RFCOMM antes de o `STM32F765` concluir o #(der.mb_resp_3reg_b)º byte em `PB13`, o que pode subestimar `bt_spp_air_us` em até \~#fmt(der.leg_subest_1b_nom_ms)~ms nominais.
-6. *Estimadores de idade na chegada e períodos de byte:* baseados no conceito de idade da informação (_Age of Information_, AoI) #cites(<kaul2012realtime>, <yates2021aoi_survey>), `aoi_arrival_ub_us` ($"total_rtt_us" - "uart_req_wire_us" - "stm32_turnaround_us"$) estabelece o limite superior da idade de transporte da amostra ao chegar ao Windows, e `aoi_arrival_sym_us` ($"uart_resp_wire_us" + "bt_total_us" / 2$) estima essa idade sob hipótese de enlace Bluetooth simétrico. As métricas `pd2_byte_period_us` e `pb13_byte_period_us` registram o período médio entre _start bits_ consecutivos em cada direção da `UART5`.
+6. *Estimadores de idade na chegada e períodos de byte:* baseados no conceito de idade da informação (_Age of Information_, AoI) #cites(<kaul2012realtime>, <yates2021aoi_survey>), `aoi_arrival_ub_us` ($"total_rtt_us" - "uart_req_wire_us" - "stm32_turnaround_us"$) estabelece o limite superior da idade de transporte da amostra ao chegar ao Windows. Sob a hipótese de enlace aéreo simétrico até o primeiro byte, mantendo a janela de fragmentação integralmente no retorno da resposta, define-se `aoi_arrival_sym_us` $= "uart_resp_wire_us" + "bt_spp_air_us" / 2 + "rx_frame_span_us"$. As métricas `pd2_byte_period_us` e `pb13_byte_period_us` registram o período médio entre _start bits_ consecutivos em cada direção da `UART5`.
 
 Em complemento à decomposição espaçada, foi executado um protocolo de varredura de frequência (`sweep`) em sessão única, sem captura simultânea no FX2LP. O ensaio disparou $n = #c.n_sweep$ consultas serializadas consecutivas por frequência alvo (25, 45, 60, 90, 120 e 200~Hz), com leitura única #raw("ser.read(" + str(der.mb_resp_3reg_b) + ")") configurada com #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_sweep_ms)) e #raw("ResponseTimeoutMs = " + str(c.resp_timeout_ms)). O objetivo dessa varredura é distinguir a taxa solicitada da taxa efetivamente recebida e localizar o patamar físico de saturação do enlace `HC-05`.
 
@@ -253,24 +287,10 @@ Para quantificar uma fronteira superior de desempenho para o transporte sem fio 
       )
 
       wire("bridge.pin3", (2.6, 3.8), (2.6, 4.45))
-      antenna(
-        "ant_tx",
-        (2.6, 4.45),
-        distance: 0.35,
-        number: 3,
-        spacing: 0.22,
-        length: 0.32,
-      )
+      antenna("ant_tx", (2.6, 4.45), distance: 0.35, number: 3, spacing: 0.22, length: 0.32)
 
       wire("dongle.pin1", (8.2, 3.8), (8.2, 4.45))
-      antenna(
-        "ant_rx",
-        (8.2, 4.45),
-        distance: 0.35,
-        number: 3,
-        spacing: 0.22,
-        length: 0.32,
-      )
+      antenna("ant_rx", (8.2, 4.45), distance: 0.35, number: 3, spacing: 0.22, length: 0.32)
 
       line(
         (3.15, 4.95),
@@ -279,10 +299,7 @@ Para quantificar uma fronteira superior de desempenho para o transporte sem fio 
         mark: (start: ">", end: ">", scale: 0.65),
       )
       content((5.4, 5.5), align(center)[
-        #text(
-          size: 8.5pt,
-          fill: rgb("#1D4ED8"),
-        )[*Enlace ESB 2,4~GHz (Ch. #c.esb_canal)*\ (PTX $arrow.l.r$ PRX + ACK)]
+        #text(size: 8.5pt, fill: rgb("#1D4ED8"))[*Enlace ESB 2,4~GHz (Ch. #c.esb_canal)*\ (PTX $arrow.l.r$ PRX + ACK)]
       ])
 
       mcu(
@@ -343,19 +360,13 @@ Para quantificar uma fronteira superior de desempenho para o transporte sem fio 
       earth("gnd_d", (13.05, 3.4), distance: 0.35)
 
       wire("bridge.pin1", (-2.75, 3.8), (-2.75, -6.2), "host.pin2")
-      content((-2.85, -0.6), angle: 90deg, anchor: "south", text(
-        size: 8.5pt,
-      )[`/dev/ttyACM1` (estímulo USB CDC)])
+      content((-2.85, -0.6), angle: 90deg, anchor: "south", text(size: 8.5pt)[`/dev/ttyACM1` (estímulo USB CDC)])
 
       wire("fx2lp.pin5", (1.0, -2.6), (1.0, -5.8), "host.pin1")
-      content((0.90, -3.9), angle: 90deg, anchor: "south", text(
-        size: 8.5pt,
-      )[USB Bulk #fmt(c.f_la_mhz, digits: 0)~MHz])
+      content((0.90, -3.9), angle: 90deg, anchor: "south", text(size: 8.5pt)[USB Bulk #fmt(c.f_la_mhz, digits: 0)~MHz])
 
       wire("dongle.pin6", (13.55, 3.8), (13.55, -5.8), "host.pin3")
-      content((13.65, -0.6), angle: -90deg, anchor: "south", text(
-        size: 8.5pt,
-      )[`/dev/input/event25` (USB HID)])
+      content((13.65, -0.6), angle: -90deg, anchor: "south", text(size: 8.5pt)[`/dev/input/event25` (USB HID)])
     })
     #fonte([Elaborado pelo autor (2026).])
   ],
@@ -375,14 +386,14 @@ Os pinos que delimitam o início e o fim dos pacotes no ar (`D2` no `Bridge` e `
       justify: false,
     )
     #table(
-      columns: (1.5cm, 1.4cm, 1.3cm, 2.4cm, 1fr, 2.5cm),
+      columns: (1.5cm, 1.4cm, 1.8cm, 2.4cm, 1fr, 2.5cm),
       align: (center, center, center, left, left, left),
       stroke: 0.5pt,
       inset: 4.5pt,
       fill: (x, y) => if y == 0 { rgb("#E2E8F0") } else { none },
       [*Placa*],
       [*Pino*],
-      [*Canal LA*],
+      [*Canal (FX2LP)*],
       [*Símbolo*],
       [*Intervalo Medido (Subida $->$ Descida)*],
       [*Acionamento*],
@@ -408,25 +419,189 @@ Combinando os carimbos `CLOCK_MONOTONIC` do Linux com as bordas registradas de `
 
 Como verificação de consistência interna no analisador lógico, confronta-se `hw_total_us` com a soma das onze subetapas sequenciais entre `D0↑` e `D7↓` (o resíduo corresponde ao trecho não instrumentado entre `D6↓` e `D7↑`) e verifica-se a razão de 2:1 entre o total de pulsos de rádio em `D4` (recepção e ACK) e o total de interrupções em `D5` ao longo de toda a captura.
 
-=== Instrumentação planejada para o motor gráfico e validação de segurança
+=== Instrumentação planejada para o motor gráfico e validação de segurança <sec-inst-planejada>
 
-// A detalhar na Etapa 2: perfilamento interno na Unreal Engine 5.4.4 (FrameTime
-// via csvprofile, taxa consumida pelo avatar, efeito de escritas FC 0x10 e de
-// interpolação/predição) e bancada com carga resistiva (sem paciente) para
-// validação do supervisor deadman local no STM32F765.
+Para fechar os segmentos ainda não medidos da cadeia completa até o HMD e validar mecanismos de segurança operacional nas etapas planejadas, o protocolo experimental prevê três extensões de medição:
 
-== Levantamento e Priorização de Requisitos
+1. *Perfilamento dentro da _Unreal Engine_ 5.4.4:* execução controlada de sessões padronizadas em três configurações (cliente Modbus isolado em Python, aplicação original @sousa2026 e aplicação com o _patch_ corretivo e estratégias de suavização temporal). A coleta empregará o comando nativo `csvprofile` para registrar `FrameTime` e `GameThreadTime`, simultaneamente à monitoração de `PD2` (`CH0`) pelo FX2LP para aferir o intervalo real entre quadros `FC 0x04`, o atraso introduzido por escritas esporádicas `FC 0x10` (até #der.fes_cfg_payload_b~B de _payload_) e o erro angular de interpolação frente à predição circular a \~#c.f_legado~Hz.
+2. *Caracterização de atrasos residuais ($Delta t_"STM32"$ e $Delta t_"HID, Win"$):* instrumentação de um pino GPIO livre no `STM32F765` para medir o período do laço `FesCyclingLoop` e o atraso de grupo da média móvel de 10 amostras do ADC do guidão; e medição da latência de entrega da pilha HID no Windows para relatórios _Vendor-Defined_, caso a interface HID integre a avaliação comparativa na etapa seguinte.
+3. *Bancada de segurança clínica operacional (sem paciente):* validação do supervisor _deadman_ local no `STM32F765` com os #c.fes_canais_fisicos canais de estimulação conectados exclusivamente a cargas resistivas de referência (\~1~k$Omega$, reproduzindo o método de bancada de #citeonline(<sousa2026>)). Por meio de osciloscópio com referência eletricamente isolada, medir-se-á o intervalo entre a interrupção forçada do enlace (ou travamento simulado do computador) e a anulação efetiva da corrente nas saídas, bem como a retenção do estado inibido até confirmação explícita do operador.
 
-// A redigir na Etapa 2 (Requisitos Funcionais e Não Funcionais quantificados, MoSCoW).
+== Levantamento e Priorização de Requisitos <sec-requisitos>
 
-== Materiais, Ferramentas e Ambiente Experimental
+Os requisitos foram organizados segundo a priorização MoSCoW (_Must have_, _Should have_, _Could have_ e _Won't have_) e classificados em Requisitos Funcionais (`RF`, @tab-req-func) e Requisitos Não Funcionais de qualidade (`RNF`, @tab-req-nfunc), alinhados ao modelo ISO/IEC 25010 @iso25010_2023 e às normas de segurança aplicáveis #cites(<iec60601_1>, <iec60601_2_10>, <iec62304>). Todos os requisitos obrigatórios (`Must`) e desejáveis (`Should`) são formulados de modo independente de _hardware_ específico de rádio, garantindo aderência às restrições do projeto.
 
-// A redigir na Etapa 2.
+#figure(
+  kind: table,
+  caption: [Requisitos funcionais do sistema de integração, diagnóstico e segurança operacional],
+  [
+    #set text(size: 8.6pt)
+    #set par(
+      first-line-indent: 0pt,
+      leading: 0.65em,
+      spacing: 0.65em,
+      justify: false,
+    )
+    #table(
+      columns: (1.2cm, 1fr, 2.3cm, 1.4cm),
+      align: (center, left, left, center),
+      stroke: stroke-ibge(8),
+      inset: 4.5pt,
+      fill: (x, y) => if y == 0 { rgb("#E2E8F0") } else { none },
+      [*ID*], [*Descrição do Requisito Funcional*], [*Camada*], [*MoSCoW*],
 
-== Plano de Validação e Métricas-Alvo
+      [`RF01`], [Desacoplar a comunicação serial da `GameThread` da _Unreal Engine_ 5.4.4, eliminando bloqueio por _mutex_, empilhamento de tarefas e disparos prematuros de eventos.], [UE5], [Must],
+      [`RF02`], [Preservar integralmente a leitura de telemetria (`FC 0x04`: ângulo do pedal, cadência e guidão) e a escrita de parâmetros FES (`FC 0x10`) compatíveis com o mapa Modbus da placa HCFES @sousa2026.], [UE5 / `STM32`], [Must],
+      [`RF03`], [Instrumentar a _Unreal Engine_ 5.4.4 para coletar `FrameTime`, taxa de telemetria consumida pelo avatar e impacto de escritas `FC 0x10` em ensaios comparativos reproduzíveis.], [UE5], [Must],
+      [`RF04`], [Implementar no `STM32F765` uma máquina de estados segura com supervisor _deadman_ local capaz de inibir os #c.fes_canais_fisicos canais físicos (#c.fes_saidas saídas) em perda de enlace ou travamento do _host_.], [`STM32`], [Must],
+      [`RF05`], [Exigir confirmação explícita do operador para reabilitação da estimulação após qualquer transição para estado de falha segura (`FAULT_SAFE`), proibindo religamento automático.], [`STM32` / UE5], [Must],
+      [`RF06`], [Abstrair a camada de transporte na _Unreal Engine_ 5.4.4 por meio de interface C++ desacoplada de `Windows.h` e da seleção manual de porta COM, suportando múltiplos _backends_ de comunicação.], [UE5 / Enlace], [Should],
+      [`RF07`], [Implementar e avaliar suavização temporal com aritmética circular (`359°` $arrow.r$ `0°`) e detecção de expiração de amostra (_staleness_) para animação do avatar e direção do guidão.], [UE5], [Should],
+      [`RF08`], [Avaliar a portabilidade da camada de comunicação abstraída para ambiente multiplataforma ou capacete _standalone_ (ex.: Meta Quest 3 via BLE ou USB HID), caso aprovada a evolução do enlace.], [UE5 / Enlace], [Could],
+    )
+    #fonte([Elaborado pelo autor (2026).])
+  ],
+) <tab-req-func>
 
-// A redigir na Etapa 2.
+#figure(
+  kind: table,
+  caption: [Requisitos não funcionais quantificados segundo atributos de qualidade ISO/IEC 25010 e segurança operacional],
+  [
+    #set text(size: 8.5pt)
+    #set par(
+      first-line-indent: 0pt,
+      leading: 0.65em,
+      spacing: 0.65em,
+      justify: false,
+    )
+    #table(
+      columns: (1.2cm, 2.4cm, 1fr, 1.4cm),
+      align: (center, left, left, center),
+      stroke: stroke-ibge(8),
+      inset: 4.5pt,
+      fill: (x, y) => if y == 0 { rgb("#E2E8F0") } else { none },
+      [*ID*], [*Dimensão*], [*Critério Quantitativo Verificável*], [*MoSCoW*],
 
-== Cronograma para o TCC 2
+      [`RNF01`], [Desempenho (UE5)], [Manter o `FrameTime` da _Unreal Engine_ em `p95` $< "11,11"$~ms (compatível com 90~Hz) e zero bloqueios da `GameThread` por espera de E/S durante sessões contínuas de 15~min.], [Must],
+      [`RNF02`], [Desempenho (Enlace)], [Caracterizar a idade da informação (AoI) ponta a ponta com resolução temporal $< 1$~µs em hardware (FX2LP a 24~MHz) e avaliar alternativas capazes de manter a latência de transporte $< "5,0"$~ms quando aplicável.], [Must],
+      [`RNF03`], [Confiabilidade], [Garantir 0% de empilhamento não controlado de tarefas assíncronas e 0% de corrupção silenciosa de quadros (rejeição integral de erros de `CRC16` ou `MIC`) em baterias de $n >= 1 thin 000$ transações.], [Must],
+      [`RNF04`], [Confiabilidade (Clock)], [Diagnosticar e, quando viável no _firmware_, reduzir o erro de _baud rate_ da `UART5` do `STM32F765` de $+"2,44%"$ para dentro da faixa de $plus.minus "1,0%"$, preservando margem de recepção UART @stm32f76x_rm0410.], [Should],
+      [`RNF05`], [Segurança Clínica], [Garantir tempo máximo de corte das saídas de estimulação $< 500$~ms após interrupção do enlace ou falha de _heartbeat_, validado em 100% de $n >= 20$ injeções de falha sobre carga resistiva de \~1~k$Omega$, sem paciente.], [Must],
+      [`RNF06`], [Segurança de Dados], [Para qualquer alternativa de enlace moderno avaliada no Nível 3, exigir cifra autenticada de carga útil (ex.: AES-128-CTR + CBC-MAC) e rejeição de 100% de quadros retransmitidos fora de janela (_anti-replay_).], [Should],
+      [`RNF07`], [Portabilidade], [Manter o código de lógica de jogo e controle de interface na UE5 livre de chamadas diretas a `Windows.h`, isolando dependências de sistema operacional em adaptadores de transporte substituíveis.], [Should],
+      [`RNF08`], [Manutenibilidade], [Garantir compilação sem erros, modularidade por camadas e scripts de _benchmark_ reproduzíveis que gerem tabelas e estatísticas diretamente dos vetores brutos coletados.], [Must],
+    )
+    #fonte([Elaborado pelo autor (2026), com dimensões derivadas de #citeonline(<iso25010_2023>).])
+  ],
+) <tab-req-nfunc>
 
-// A redigir na Etapa 2.
+Pelo critério _Won't have_ (explicitamente fora do escopo deste trabalho), ficam excluídos: ensaios clínicos ou testes com voluntários humanos; alterações eletrônicas no estágio de potência da placa HCFES ou modificações mecânicas no triciclo e no rolo passivo; criação de novos cenários ou mecânicas de gamificação na UE5; e implementação de algoritmos de controle fisiológico em malha fechada (PID ou _Fuzzy_) no _firmware_ da placa.
+
+== Materiais, Ferramentas e Ambiente Experimental <sec-materiais>
+
+A @tab-materiais lista o _hardware_, a instrumentação de medição e as ferramentas de _software_ já empregados nos experimentos iniciais e previstos para as etapas subsequentes de validação.
+
+#figure(
+  kind: table,
+  caption: [Materiais, instrumentação de medição e ferramentas de _software_ do projeto],
+  [
+    #set text(size: 8.6pt)
+    #set par(
+      first-line-indent: 0pt,
+      leading: 0.65em,
+      spacing: 0.65em,
+      justify: false,
+    )
+    #table(
+      columns: (3.2cm, 4.3cm, 1fr),
+      align: (left, left, left),
+      stroke: stroke-ibge(10),
+      inset: 4.5pt,
+      fill: (x, y) => if y == 0 { rgb("#E2E8F0") } else { none },
+      [*Categoria*], [*Item*], [*Papel no Trabalho*],
+
+      [Hardware V-FES], [Placa HCFES (`STM32F765VGTx`)], [Controlador embarcado de estimulação (4 canais físicos, 8 saídas), leitura de encoder/Hall e escravo Modbus RTU @sousa2026.],
+      [Hardware V-FES], [Módulo Bluetooth `HC-05`], [Enlace sem fio operacional atual (Bluetooth Clássico SPP a 115~200~baud na `UART5`).],
+      [Hardware V-FES], [Estação PC Windows 11 + HMD], [Execução do _exergame_ na _Unreal Engine_ 5.4.4 e hospedeiro de linha de base do Experimento I.],
+      [Instrumentação], [Analisador lógico Cypress FX2LP], [Captura digital de até 8 canais a 24,0~MHz ($T_a = "41,67"$~ns) para decomposição de latências em _hardware_.],
+      [Instrumentação], [Osciloscópio isolado + cargas \~1~k$Omega$], [Validação elétrica em bancada do tempo de corte do supervisor _deadman_ nas etapas planejadas, sem paciente.],
+      [Protótipo exploratório], [Dois módulos Nordic `nRF52840`], [Bancada comparativa do Experimento II (ESB 2~Mbps, AES-128, USB HID a 1~000~Hz) @nordic2023.],
+      [_Software_ (RV)], [_Unreal Engine_ 5.4.4 (C++ / Blueprints)], [Motor gráfico do _exergame_, auditoria de concorrência, abstração de transporte e perfilamento (`csvprofile`).],
+      [_Software_ (FES)], [`STM32CubeIDE` / HAL STM32], [Manutenção do _firmware_ do `STM32F765`, diagnóstico do `HSI`, instrumentação de $Delta t_"STM32"$ e supervisor _deadman_.],
+      [_Software_ (Coleta)], [Python 3, `pyserial`, `evdev`, `sigrok-cli`], [Automação dos _benchmarks_, captura a 24~MHz @sigrok2026, decodificação UART e análise estatística.],
+      [_Software_ (Ponte)], [Rust (`no_std`), Embassy, `nrf-mpsl`/`nrf-sdc`], [_Firmwares_ exploratórios `bridge-fw` e `dongle-fw` do Experimento II #cites(<embassy_nrf2026>, <embassy_usb2026>, <nordic_mpsl2026>, <nordic_sdc2026>).],
+    )
+    #fonte([Elaborado pelo autor (2026).])
+  ],
+) <tab-materiais>
+
+== Plano de Validação e Métricas-Alvo <sec-plano-validacao>
+
+A @tab-plano-validacao consolida os procedimentos experimentais e os critérios objetivos que definirão o atendimento de cada requisito ao término das atividades planejadas.
+
+#figure(
+  kind: table,
+  caption: [Plano de validação experimental e métricas-alvo para a continuidade do trabalho],
+  [
+    #set text(size: 8.5pt)
+    #set par(
+      first-line-indent: 0pt,
+      leading: 0.65em,
+      spacing: 0.65em,
+      justify: false,
+    )
+    #table(
+      columns: (2.6cm, 2.0cm, 1fr, 3.5cm),
+      align: (left, center, left, left),
+      stroke: stroke-ibge(6),
+      inset: 4.5pt,
+      fill: (x, y) => if y == 0 { rgb("#E2E8F0") } else { none },
+      [*Frente de Teste*], [*Requisitos*], [*Procedimento Experimental*], [*Critério de Aceitação*],
+
+      [Concorrência e _FrameTime_ na UE5], [`RF01`, `RF03`, `RNF01`, `RNF03`], [Sessões padronizadas comparando UE5 original, UE5 com _patch_ e cliente isolado, coletando `csvprofile` e pulsos em `PD2` (FX2LP), incluindo rajadas `FC 0x10` (96~B).], [`FrameTime` `p95` $< "11,11"$~ms; 0 bloqueios de `GameThread` por E/S; 0 empilhamento de tarefas.],
+      [Controles do Experimento I e $Delta t_"STM32"$], [`RF02`, `RNF02`, `RNF03`, `RNF04`, `RNF08`], [Repetição do enlace `HC-05` com `--no-sigrok`, ritmo contínuo a 45~Hz, _timeout_ de 200~ms e registro de fragmentos; medição do laço `FesCyclingLoop` e do filtro do guidão via GPIO.], [Separar efeito do observador; 0 erros silenciosos de `CRC16`; quantificar $Delta t_"STM32"$ e erro de _baud rate_; tabelas reproduzíveis dos vetores brutos.],
+      [Suavização temporal na UE5], [`RF07`, `RNF01`], [Comparação em bancada de interpolação linear vs. predição circular (`359°` $arrow.r$ `0°`) sob cadências de 25 a 55~RPM e inversão brusca de direção do guidão.], [Eliminação de saltos em cruzamento de zero e quantificação do erro de rastreamento vs. atraso.],
+      [Segurança clínica local (`STM32`)], [`RF04`, `RF05`, `RNF05`], [Injeção de $n >= 20$ falhas (desconexão física/RF, pausa forçada do processo do _host_ e quadro malformado) com saídas FES sobre cargas resistivas de \~1~k$Omega$, sem paciente.], [Corte físico em 100% das falhas em $< 500$~ms; 0 religamentos automáticos sem reabilitação explícita.],
+      [Portabilidade e abstração], [`RF06`, `RF08`, `RNF07`], [Verificação estática de ausência de `Windows.h` fora do adaptador serial e compilação/execução de teste com _backend_ alternativo (ex.: HID ou BLE).], [Compilação limpa desacoplada e troca de transporte sem alteração nos Blueprints/lógica de jogo.],
+      [Ensaios estendidos de enlace (condicional)], [`RNF02`, `RNF06`], [Caso o Nível 3 seja selecionado: operação prolongada sob interferência 2,4~GHz, teste de rejeição _anti-replay_ e medição de $Delta t_"HID, Win"$ com descritor _Vendor-Defined_.], [Rejeição de 100% de pacotes adulterados/repetidos; latência de transporte $< "5,0"$~ms e medição completa de `p99`/máx.],
+    )
+    #fonte([Elaborado pelo autor (2026).])
+  ],
+) <tab-plano-validacao>
+
+== Cronograma de Execução <sec-cronograma>
+
+O cronograma planejado para os cinco meses restantes de desenvolvimento (@tab-cronograma) respeita a precedência técnica da estratégia orientada por medições: conclui primeiro os controles experimentais e a medição de $Delta t_"STM32"$ (Mês 1) em conjunto com o perfilamento dentro da _Unreal Engine_ (Meses 1 e 2), executa as melhorias independentes de troca de _hardware_ nos Meses 2 e 3 (supervisor _deadman_, diagnóstico de _clock_, abstração de transporte e suavização temporal), posiciona a validação em bancada do estado seguro e a decisão sobre o Nível 3 no Mês 3, e reserva os Meses 4 e 5 para a frente condicional de enlace/portabilidade, validação integrada, consolidação estatística, escrita final e defesa.
+
+#figure(
+  kind: table,
+  caption: [Cronograma de atividades planejado para os cinco meses restantes de execução do trabalho],
+  [
+    #set text(size: 8.8pt)
+    #set par(
+      first-line-indent: 0pt,
+      leading: 0.65em,
+      spacing: 0.65em,
+      justify: false,
+    )
+    #table(
+      columns: (1fr, 1.3cm, 1.3cm, 1.3cm, 1.3cm, 1.3cm),
+      align: (left, center, center, center, center, center),
+      stroke: stroke-ibge(9),
+      inset: 4.5pt,
+      fill: (x, y) => if y == 0 { rgb("#E2E8F0") } else { none },
+      [*Atividade*], [*Mês 1*], [*Mês 2*], [*Mês 3*], [*Mês 4*], [*Mês 5*],
+
+      [Controles do Experimento I (`--no-sigrok`, 45~Hz contínuos, 200~ms) e medição de $Delta t_"STM32"$], [X], [], [], [], [],
+      [Perfilamento quantitativo na _Unreal Engine_ 5.4.4 (`csvprofile` + FX2LP em `PD2`)], [X], [X], [], [], [],
+      [Investigação do desvio de _clock_ HSI e implementação do supervisor _deadman_ no `STM32F765`], [], [X], [X], [], [],
+      [Validação elétrica em bancada (cargas \~1~k$Omega$, sem paciente) do estado seguro `FAULT_SAFE`], [], [], [X], [], [],
+      [Refatoração da abstração de transporte (remoção de `Windows.h`) e suavização circular na UE5], [], [X], [X], [], [],
+      [Deliberação técnica baseada em dados (manutenção do `HC-05`, BLE ou ponte HID)], [], [], [X], [], [],
+      [Execução da frente condicional de portabilidade/enlace ($Delta t_"HID, Win"$ ou testes BLE/RF)], [], [], [], [X], [],
+      [Validação integrada do plano de testes e consolidação estatística final], [], [], [], [X], [X],
+      [Redação final da monografia, revisão com orientação e defesa perante banca], [], [], [], [X], [X],
+    )
+    #fonte([Elaborado pelo autor (2026).])
+  ],
+) <tab-cronograma>
