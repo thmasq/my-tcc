@@ -1,0 +1,11 @@
+#import "../fixos/template.typ": *
+
+#epigrafe[
+  *A epígrafe é opcional. Caso não deseje uma, deixe todo este arquivo em branco*.
+
+  _“Não vos amoldeis às estruturas deste mundo, \
+  mas transformai-vos pela renovação da mente, \
+  a fim de distinguir qual é a vontade de Deus: \
+  o que é bom, o que Lhe é agradável, o que é perfeito. \
+  (Bíblia Sagrada, Romanos 12, 2)_
+]

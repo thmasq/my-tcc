@@ -1,0 +1,8 @@
+{
+  "typstyle": {
+  },
+  "excludes": [],
+  "plugins": [
+    "https://plugins.dprint.dev/apcamargo/typstyle-0.1.0.wasm"
+  ]
+}

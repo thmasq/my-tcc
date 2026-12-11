@@ -1,0 +1,7 @@
+#import "../fixos/template.typ": *
+
+#agradecimentos[
+  A inclusão desta seção de agradecimentos é opcional, portanto, sua inclusão fica a critério do(s) autor(es), que caso deseje(em) fazê-lo deverá(ão) utilizar este espaço, seguindo a formatação de _espaço simples e fonte padrão do texto (sem negritos, aspas ou itálico_.
+
+  *Caso não deseje utilizar os agradecimentos, deixar toda este arquivo em branco*.
+]
