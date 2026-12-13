@@ -348,6 +348,19 @@
   ),
 )
 
+// Histogramas do Experimento I extraídos diretamente de legacy_3reg_fixed.npz (n = 1 000)
+#let leg_hist = (
+  // rx_frame_span_us (ms), 20 classes de 1 ms em [0, 20); classe 0 = Modo 1 (< 1 ms), classes 1..19 = Modo 2 (>= 1 ms)
+  span_bin_w: 1.0,
+  span_counts: (230, 11, 7, 7, 3, 0, 3, 5, 0, 9, 46, 245, 311, 20, 22, 62, 14, 2, 1, 2),
+  span_ge_5ms: 742,
+  // total_rtt_us (ms), 17 classes de 2 ms em [16, 50), separado em Modo 1 (< 1 ms) e Modo 2 (>= 1 ms)
+  rtt_x0: 16.0,
+  rtt_bin_w: 2.0,
+  rtt_m1: (16, 45, 47, 20, 13, 47, 23, 12, 4, 2, 0, 0, 1, 0, 0, 0, 0),
+  rtt_m2: (0, 0, 0, 0, 0, 35, 82, 260, 266, 40, 42, 34, 7, 3, 0, 0, 1),
+)
+
 // Varredura de frequência no sistema atual (sessão única, n = 200)
 #let sweep = (
   (f_alvo: 25, label: [25~Hz], f_med: 25.04, timeouts: 0.00, rtt_ms: 24.54, sat: false),

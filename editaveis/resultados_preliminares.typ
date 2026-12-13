@@ -2,8 +2,8 @@
 #import "@preview/zap:0.6.0"
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "dados_experimentos.typ": (
-  c, captura, der, fmt, fmt-ic, fmt-opt, fmt-signed, fonte, ic95, leg, ponte,
-  stroke-ibge, sweep, sweep-at, sweep-sat,
+  c, captura, der, fmt, fmt-ic, fmt-opt, fmt-signed, fonte, ic95, leg, leg_hist,
+  ponte, stroke-ibge, sweep, sweep-at, sweep-sat,
 )
 
 = Resultados Preliminares e Próximos Passos <cap:resultados>
@@ -314,12 +314,154 @@ O processamento interno no `STM32F765` não constitui gargalo: o microcontrolado
 
 A medição simultânea dos períodos de byte nos dois fios da `UART5` validou o decodificador e revelou um desvio de frequência na placa do triciclo. Em `CH0` (`PD2`), os #c.mb_req_bytes~bytes transmitidos pelo `HC-05` duraram #fmt(leg.uart_req_wire.mean)~µs, com período médio entre _start bits_ de $#fmt(leg.pd2_byte_period.mean) plus.minus #fmt(ic95(leg.pd2_byte_period))$~µs ($s < "0,005"$~µs, compatível com a quantização de $plus.minus 1$ amostra de #fmt(der.t_la_ns)~ns a #fmt(c.f_la_mhz, digits: 1)~MHz), correspondendo a #fmt(der.pd2_baud, digits: 1)~baud (erro de $#fmt-signed(der.pd2_baud_err_pct, digits: 3)%$ frente aos #fmt(c.uart_baud, digits: 0)~baud nominais). Em `CH1` (`PB13`), a resposta de #der.mb_resp_3reg_b~bytes do `STM32F765` durou $#fmt(leg.uart_resp_wire.mean) plus.minus #fmt(ic95(leg.uart_resp_wire))$~µs, com período médio de $#fmt(leg.pb13_byte_period.mean) plus.minus #fmt(ic95(leg.pb13_byte_period))$~µs por byte ($s = #fmt(leg.pb13_byte_period.std)$~µs), equivalendo a #fmt(der.pb13_baud, digits: 1)~baud, ou $#fmt-signed(der.pb13_baud_err_pct)%$ acima da taxa nominal. O código-fonte de inicialização (`Core/Src/main.c`) deriva o relógio do sistema do oscilador RC interno de #c.hsi_mhz~MHz (`RCC_OSCILLATORTYPE_HSI`), cuja tolerância de fábrica a 25~°C é especificada em $plus.minus #c.hsi_tol_pct%$ @stm32f765_ds11532. O desvio observado indica descalibração de `HSITRIM` na unidade sob teste ou divergência na configuração de _clock_ do binário gravado, consumindo cerca de metade da margem teórica de recepção de uma UART com superamostragem de 16 vezes (\~#fmt(c.uart_margin_pct, digits: 1)%) @stm32f76x_rm0410. Uma aferição futura contra referência externa calibrada determinará o fator de escala absoluto do analisador lógico.
 
-Embora os #der.mb_resp_3reg_b~bytes saiam de `PB13` de forma contínua em #fmt(leg.uart_resp_wire.mean)~µs, a janela de recepção no Windows (`rx_frame_span_us`, entre `ser.read(1)` e #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")")) exibiu distribuição bimodal:
+Embora os #der.mb_resp_3reg_b~bytes saiam de `PB13` de forma contínua em #fmt(leg.uart_resp_wire.mean)~µs, a janela de recepção no Windows (`rx_frame_span_us`, entre `ser.read(1)` e #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")")) exibiu distribuição bimodal (@fig-hist-bimodal):
 
 - *Modo 1 (entrega em bloco único, $t_"rx, span" < 1 " ms"$, $n = #leg.rx_frame_span_1b.n$, ou #fmt(der.leg_1b_pct, digits: 1)% dos ciclos):* ao retorno de `ser.read(1)`, os #(der.mb_resp_3reg_b - 1)~bytes restantes já se encontram no _buffer_ do _driver_ serial do Windows, e a segunda leitura conclui em mediana de #fmt(leg.rx_frame_span_1b.med)~µs (`p95` de #fmt(leg.rx_frame_span_1b.p95)~µs). Nesses ciclos, o RTT mediano é de #fmt(leg.total_rtt_1b.med / 1000.0)~ms (média de $#fmt(leg.total_rtt_1b.mean / 1000.0) plus.minus #fmt(ic95(leg.total_rtt_1b) / 1000.0)$~ms).
-- *Modo 2 (entrega fragmentada, $t_"rx, span" >= 1 " ms"$, $n = #leg.rx_frame_span_2b.n$, ou #fmt(der.leg_2b_pct, digits: 1)% dos ciclos):* #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")") bloqueia à espera de um segundo pacote RFCOMM/SPP. A espera mediana é de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms (média de $#fmt(leg.rx_frame_span_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.rx_frame_span_2b) / 1000.0)$~ms, `p95` de #fmt(leg.rx_frame_span_2b.p95 / 1000.0)~ms e `p99` de #fmt(leg.rx_frame_span_2b.p99 / 1000.0)~ms), elevando o RTT mediano para #fmt(leg.total_rtt_2b.med / 1000.0)~ms (média de $#fmt(leg.total_rtt_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.total_rtt_2b) / 1000.0)$~ms). Como a distribuição combina dois regimes separados por \~#fmt(leg.rx_frame_span_2b.med / 1000.0, digits: 0)~ms, a média global de #fmt(leg.rx_frame_span.mean / 1000.0)~ms não representa um ciclo típico. Em teste preliminar com #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) em leitura única, #captura.leg_trunc_prelim das #fmt(c.n_ensaios, digits: 0) respostas foram truncadas antes da chegada do segundo fragmento. Essa evidência de bancada indica que o parâmetro #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) adotado inicialmente no _patch_ da @sec-auditoria-ue5 expõe o cliente C++ da _Unreal Engine_ a truncamentos sob fragmentação do `HC-05`, motivando elevá-lo para $20$ a $25$~ms (ou realizar leitura pelo comprimento exato esperado do quadro Modbus) durante o perfilamento planejado na etapa seguinte.
+- *Modo 2 (entrega fragmentada, $t_"rx, span" >= 1 " ms"$, $n = #leg.rx_frame_span_2b.n$, ou #fmt(der.leg_2b_pct, digits: 1)% dos ciclos):* #raw("ser.read(" + str(der.mb_resp_3reg_b - 1) + ")") bloqueia à espera de um segundo pacote RFCOMM/SPP. A espera mediana é de #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms (média de $#fmt(leg.rx_frame_span_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.rx_frame_span_2b) / 1000.0)$~ms, `p95` de #fmt(leg.rx_frame_span_2b.p95 / 1000.0)~ms e `p99` de #fmt(leg.rx_frame_span_2b.p99 / 1000.0)~ms), elevando o RTT mediano para #fmt(leg.total_rtt_2b.med / 1000.0)~ms (média de $#fmt(leg.total_rtt_2b.mean / 1000.0) plus.minus #fmt(ic95(leg.total_rtt_2b) / 1000.0)$~ms). Como a distribuição combina dois regimes separados por \~#fmt(leg.rx_frame_span_2b.med / 1000.0, digits: 0)~ms, a média global de #fmt(leg.rx_frame_span.mean / 1000.0)~ms recai no vale praticamente vazio entre os dois modos e não representa um ciclo típico. Em teste preliminar com #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) em leitura única, #captura.leg_trunc_prelim das #fmt(c.n_ensaios, digits: 0) respostas foram truncadas antes da chegada do segundo fragmento (no ensaio em bancada, #leg_hist.span_ge_5ms dos #fmt(c.n_ensaios, digits: 0) ciclos superaram 5~ms). Essa evidência de bancada indica que o parâmetro #raw("InterByteTimeoutMs = " + str(c.interbyte_timeout_ms)) adotado inicialmente no _patch_ da @sec-auditoria-ue5 expõe o cliente C++ da _Unreal Engine_ a truncamentos sob fragmentação do `HC-05`, motivando elevá-lo para $20$ a $25$~ms (ou realizar leitura pelo comprimento exato esperado do quadro Modbus) durante o perfilamento planejado na etapa seguinte.
 
 No regime espaçado, `bt_total_us` respondeu por $#fmt(der.leg_bt_spaced_ms) plus.minus #fmt(ic95(leg.bt_total) / 1000.0)$~ms (#fmt(der.leg_bt_pct)%) do RTT médio de #fmt(leg.total_rtt.mean / 1000.0)~ms, frente a $#fmt(der.leg_bike_ms) plus.minus #fmt(ic95(leg.bike_total) / 1000.0, digits: 3)$~ms (#fmt(der.leg_bike_pct)%) na placa. Sob #raw("ResponseTimeoutMs = " + str(c.resp_timeout_ms)), todos os #fmt(leg.total_rtt.n, digits: 0) ciclos concluíram sem descarte: #captura.leg_gt_40ms (#fmt(der.leg_gt_40ms_pct, digits: 1)%) superaram 40,0~ms, #captura.leg_le_43ms_n (#fmt(der.leg_le_43ms_pct, digits: 1)%) concluíram em até #fmt(captura.leg_le_43ms_val)~ms e um único ciclo atingiu #fmt(leg.total_rtt.max / 1000.0)~ms. A proximidade desse máximo em relação ao limite de #c.resp_timeout_ms~ms indica risco de censura à direita, razão pela qual o ensaio deverá ser repetido com #raw("ResponseTimeoutMs = " + str(c.resp_timeout_rec_ms)).
+
+#figure(
+  kind: image,
+  caption: [Distribuição bimodal no Experimento I ($n = #fmt(leg.total_rtt.n, digits: 0, sep: true)$): (a) janela de recepção `rx_frame_span_us` em classes de 1~ms e (b) tempo total `total_rtt_us` em classes de 2~ms estratificado por modo de entrega],
+  [
+    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt, justify: false)
+    #zap.cetz.canvas(length: 0.96cm, {
+      import zap.cetz.draw: content, line, rect
+
+      let oy = 0.85
+      let h = 3.55
+
+      // Legenda compartilhada no topo
+      rect((2.35, 5.10), (13.35, 5.56), fill: rgb("#FFFFFF"), stroke: 0.55pt + rgb("#CBD5E1"), radius: 0.06)
+      rect((2.58, 5.24), (2.92, 5.42), fill: rgb("#059669"), stroke: 0.5pt + rgb("#047857"))
+      content((3.04, 5.33), anchor: "west", text(size: 7.7pt)[Modo 1: bloco único ($n = #leg.rx_frame_span_1b.n$; #fmt(der.leg_1b_pct, digits: 1)%)])
+      rect((8.05, 5.24), (8.39, 5.42), fill: rgb("#DC2626"), stroke: 0.5pt + rgb("#B91C1C"))
+      content((8.51, 5.33), anchor: "west", text(size: 7.7pt)[Modo 2: fragmentado ($n = #leg.rx_frame_span_2b.n$; #fmt(der.leg_2b_pct, digits: 1)%)])
+
+      // ================================================================
+      // Painel (a): rx_frame_span_us (0..20 ms, bins de 1 ms)
+      // ================================================================
+      let ax = 1.25
+      let aw = 6.0
+      let amax_y = 350.0
+      let asx(ms) = ax + (ms / 20.0) * aw
+      let asy(cnt) = oy + (cnt / amax_y) * h
+
+      content((ax + aw / 2.0, oy + h + 0.34), text(size: 8.2pt, weight: "bold")[(a) Janela de recepção `rx_frame_span_us`])
+
+      // Grade e eixo Y (a)
+      for gy in (0, 100, 200, 300) {
+        let yy = asy(gy)
+        if gy > 0 {
+          line((ax, yy), (ax + aw, yy), stroke: (paint: rgb("#E2E8F0"), thickness: 0.5pt))
+        }
+        line((ax - 0.08, yy), (ax, yy), stroke: 0.65pt)
+        content((ax - 0.14, yy), anchor: "east", text(size: 7.5pt)[#gy])
+      }
+      content((ax - 1.02, oy + h / 2.0), angle: 90deg, text(size: 8.2pt, weight: "bold")[Frequência [ciclos]])
+
+      // Eixo X (a)
+      for gx in (0, 5, 10, 15, 20) {
+        let xx = asx(gx)
+        line((xx, oy - 0.08), (xx, oy), stroke: 0.65pt)
+        content((xx, oy - 0.16), anchor: "north", text(size: 7.5pt)[#gx])
+      }
+      content((ax + aw / 2.0, oy - 0.66), text(size: 8.2pt, weight: "bold")[Duração da janela [ms]])
+
+      // Barras (a)
+      for (i, cnt) in leg_hist.span_counts.enumerate() {
+        if cnt > 0 {
+          let x0 = asx(i * leg_hist.span_bin_w) + 0.025
+          let x1 = asx((i + 1) * leg_hist.span_bin_w) - 0.025
+          let fill-c = if i == 0 { rgb("#059669") } else { rgb("#DC2626") }
+          let stroke-c = if i == 0 { rgb("#047857") } else { rgb("#B91C1C") }
+          rect((x0, oy), (x1, asy(cnt)), fill: fill-c, stroke: 0.45pt + stroke-c)
+        }
+      }
+
+      // Linhas de referencia em (a)
+      // InterByteTimeoutMs = 5 ms
+      line((asx(5.0), oy), (asx(5.0), asy(305)), stroke: (paint: rgb("#D97706"), thickness: 0.75pt, dash: "dashed"))
+      content((asx(4.75), asy(295)), anchor: "east", text(size: 7.1pt, fill: rgb("#B45309"))[Corte\ 5~ms])
+
+      // Media global = 9.10 ms (no vale entre modos)
+      let mean_span_ms = leg.rx_frame_span.mean / 1000.0
+      line((asx(mean_span_ms), oy), (asx(mean_span_ms), asy(210)), stroke: (paint: rgb("#475569"), thickness: 0.7pt, dash: "dotted"))
+      content((asx(mean_span_ms) - 0.08, asy(192)), anchor: "east", text(size: 7.0pt, fill: rgb("#334155"))[Média\ #fmt(mean_span_ms)~ms])
+
+      // Mediana Modo 2 = 12.01 ms
+      content((asx(13.3), asy(312)), anchor: "west", text(size: 7.1pt, fill: rgb("#B91C1C"))[Med. M2:\ #fmt(leg.rx_frame_span_2b.med / 1000.0)~ms])
+
+      // Eixos solidos (a) por cima das barras
+      line((ax, oy), (ax + aw, oy), stroke: 0.75pt)
+      line((ax, oy), (ax, oy + h), stroke: 0.75pt)
+
+      // ================================================================
+      // Painel (b): total_rtt_us (16..50 ms, bins de 2 ms, empilhado M1+M2)
+      // ================================================================
+      let bx = 8.95
+      let bw = 6.0
+      let bmax_y = 300.0
+      let bsx(ms) = bx + ((ms - 16.0) / 34.0) * bw
+      let bsy(cnt) = oy + (cnt / bmax_y) * h
+
+      content((bx + bw / 2.0, oy + h + 0.34), text(size: 8.2pt, weight: "bold")[(b) Tempo total `total_rtt_us` por modo])
+
+      // Grade e eixo Y (b)
+      for gy in (0, 100, 200, 300) {
+        let yy = bsy(gy)
+        if gy > 0 {
+          line((bx, yy), (bx + bw, yy), stroke: (paint: rgb("#E2E8F0"), thickness: 0.5pt))
+        }
+        line((bx - 0.08, yy), (bx, yy), stroke: 0.65pt)
+        content((bx - 0.14, yy), anchor: "east", text(size: 7.5pt)[#gy])
+      }
+
+      // Eixo X (b)
+      for gx in (16, 20, 25, 30, 35, 40, 45, 50) {
+        let xx = bsx(gx)
+        line((xx, oy - 0.08), (xx, oy), stroke: 0.65pt)
+        content((xx, oy - 0.16), anchor: "north", text(size: 7.5pt)[#gx])
+      }
+      content((bx + bw / 2.0, oy - 0.66), text(size: 8.2pt, weight: "bold")[RTT total [ms]])
+
+      // Barras empilhadas (b)
+      for i in range(leg_hist.rtt_m1.len()) {
+        let c1 = leg_hist.rtt_m1.at(i)
+        let c2 = leg_hist.rtt_m2.at(i)
+        let x0 = bsx(leg_hist.rtt_x0 + i * leg_hist.rtt_bin_w) + 0.025
+        let x1 = bsx(leg_hist.rtt_x0 + (i + 1) * leg_hist.rtt_bin_w) - 0.025
+        if c1 > 0 {
+          rect((x0, oy), (x1, bsy(c1)), fill: rgb("#059669"), stroke: 0.45pt + rgb("#047857"))
+        }
+        if c2 > 0 {
+          rect((x0, bsy(c1)), (x1, bsy(c1 + c2)), fill: rgb("#DC2626"), stroke: 0.45pt + rgb("#B91C1C"))
+        }
+      }
+
+      // Linhas de referencia em (b)
+      let med_m1_ms = leg.total_rtt_1b.med / 1000.0
+      let med_m2_ms = leg.total_rtt_2b.med / 1000.0
+
+      line((bsx(med_m1_ms), oy), (bsx(med_m1_ms), bsy(145)), stroke: (paint: rgb("#047857"), thickness: 0.7pt, dash: "dashed"))
+      content((bsx(med_m1_ms), bsy(168)), text(size: 7.1pt, fill: rgb("#047857"))[Med. M1:\ #fmt(med_m1_ms)~ms])
+
+      line((bsx(med_m2_ms), oy), (bsx(med_m2_ms), bsy(292)), stroke: (paint: rgb("#B91C1C"), thickness: 0.7pt, dash: "dashed"))
+      content((bsx(34.5), bsy(275)), anchor: "west", text(size: 7.1pt, fill: rgb("#B91C1C"))[Med. M2: #fmt(med_m2_ms)~ms])
+
+      // Limite ResponseTimeoutMs = 50 ms e maximo 49,77 ms
+      line((bsx(50.0), oy), (bsx(50.0), bsy(155)), stroke: (paint: rgb("#475569"), thickness: 0.7pt, dash: "dashed"))
+      line((bsx(45.8), bsy(72)), (bsx(48.9), bsy(12)), stroke: 0.6pt + rgb("#B91C1C"), mark: (end: ">", scale: 0.35))
+      content((bsx(49.2), bsy(105)), anchor: "east", text(size: 6.9pt, fill: rgb("#334155"))[Máx. #fmt(leg.total_rtt.max / 1000.0)~ms\ (limite #c.resp_timeout_ms~ms)])
+
+      // Eixos solidos (b)
+      line((bx, oy), (bx + bw, oy), stroke: 0.75pt)
+      line((bx, oy), (bx, oy + h), stroke: 0.75pt)
+    })
+    #fonte([Elaborado pelo autor (2026), a partir dos #fmt(leg.total_rtt.n, digits: 0, sep: true) ciclos pareados de `legacy_3reg_fixed.npz` (@tab-legado).])
+  ],
+) <fig-hist-bimodal>
 
 A varredura de frequência de #sweep.first().f_alvo a #sweep.last().f_alvo~Hz (@tab-sweep-legado e @fig-saturacao) delimita o teto físico de consulta do enlace `HC-05`.
 
