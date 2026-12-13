@@ -1,4 +1,5 @@
 #import "../fixos/template.typ": *
+#import "@preview/zap:0.6.0"
 #import "dados_experimentos.typ": c, der, fmt, fonte, stroke-ibge
 
 = Fundamentação Teórica <cap:fundamentacao>
@@ -31,10 +32,178 @@ Na operação prática de 2 a 3 registradores, a passagem física dos bytes entr
 
 Capacetes de Realidade Virtual modernos operam tipicamente a #c.f_hmd_90~Hz ou #c.f_hmd_120~Hz, dispondo de janelas de #fmt(der.t_hmd_90_ms)~ms ou #fmt(der.t_hmd_120_ms)~ms para renderizar e apresentar cada quadro. Conforme revisado por #citeonline(<laviola2000cybersickness>) e #citeonline(<stauffert2020latency>), atrasos excessivos e variabilidade temporal (_jitter_) entre a ação motora do usuário e a resposta visual no ambiente virtual agravam conflitos sensoriais associados ao _cybersickness_ e reduzem a sensação de presença. Em um _exergame_ de ciclismo em primeira pessoa, a dessincronização entre a pedalada física, o esterçamento do guidão e o deslocamento do avatar constitui fonte direta de desconforto.
 
-Para quantificar quão atualizada é a telemetria consumida pelo motor gráfico no instante em que um quadro é montado, o conceito de idade da informação (_Age of Information_, AoI), formalizado por #citeonline(<kaul2012realtime>) e consolidado por #citeonline(<yates2021aoi_survey>), oferece uma métrica mais adequada do que o atraso isolado de um pacote na rede. Se a última atualização de sensores recebida pelo consumidor foi gerada no instante $u(t)$, a idade da informação no instante $t$ é definida por $Delta(t) = t - u(t)$. A AoI cresce linearmente no tempo entre chegadas sucessivas e decresce a cada nova amostra válida, evidenciando dois efeitos diretos sobre a telemetria em RV:
+Para quantificar quão atualizada é a telemetria consumida pelo motor gráfico no instante em que um quadro é montado, o conceito de idade da informação (_Age of Information_, AoI), formalizado por #citeonline(<kaul2012realtime>) e consolidado por #citeonline(<yates2021aoi_survey>), oferece uma métrica mais adequada do que o atraso isolado de um pacote na rede. Se a última atualização de sensores recebida pelo consumidor foi gerada no instante $u(t)$, a idade da informação no instante $t$ é definida por $Delta(t) = t - u(t)$. Conforme ilustrado na @fig-aoi-conceito, cada amostra gerada em $u_k$ chega ao receptor no instante $t_k = u_k + t_"volta"$, fazendo a curva cair ao piso imposto pelo transporte ($t_"volta"$). Entre chegadas sucessivas separadas pelo período $T_s$, $Delta(t)$ cresce linearmente com inclinação unitária até o pico $t_"volta" + T_s$, resultando em idade média $t_"volta" + T_s / 2$ na ausência de enfileiramento. Esse perfil em dente de serra evidencia dois efeitos diretos sobre a telemetria em RV:
 
 1. *Retenção entre atualizações:* mesmo que o transporte fosse instantâneo, uma fonte consultada a período $T_s$ impõe retenção média $T_s / 2$ em memória até o quadro seguinte.
 2. *Degradação por enfileiramento:* políticas de fila _First-In, First-Out_ (FIFO) sob saturação aumentam a AoI ao entregar estados obsoletos, ao passo que a semântica de estado (sobrescrever o _buffer_ com o dado mais recente, descartando pacotes atrasados) minimiza a idade efetiva da informação @yates2021aoi_survey.
+
+#figure(
+  kind: image,
+  caption: [Evolução temporal em dente de serra da idade da informação ($Delta(t)$) sob consulta periódica (com efeito de atraso/enfileiramento em $t_3$) comparada a uma atualização de alta taxa],
+  [
+    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt, justify: false)
+    #zap.cetz.canvas(length: 0.92cm, {
+      import zap.cetz.draw: circle, content, line
+
+      let w = 7.6
+      let h = 5.15
+      let tv = 1.2
+      let ts = 2.0
+      let dq = 0.85 // atraso extra por fila/fragmentacao em t3
+      let peak = tv + ts
+      let mean = tv + ts / 2.0
+      let peak_q = peak + dq
+
+      // Eixos principais
+      line((0, 0), (w + 0.35, 0), stroke: 0.8pt, mark: (end: ">", scale: 0.5))
+      line((0, 0), (0, h), stroke: 0.8pt, mark: (end: ">", scale: 0.5))
+
+      content((4.4, -0.95), text(size: 8.8pt, weight: "bold")[Tempo $t$])
+      content((-1.95, 2.45), angle: 90deg, text(size: 8.8pt, weight: "bold")[Idade da informação $Delta(t)$])
+
+      // Linhas horizontais de referencia da curva periodica nominal
+      line((0, tv), (w, tv), stroke: (paint: rgb("#CBD5E1"), thickness: 0.6pt, dash: "dashed"))
+      line((0, mean), (w, mean), stroke: (paint: rgb("#EA580C"), thickness: 0.65pt, dash: "dashed"))
+      line((0, peak), (w, peak), stroke: (paint: rgb("#CBD5E1"), thickness: 0.6pt, dash: "dashed"))
+
+      // Marcacoes no eixo Y
+      line((-0.10, tv), (0.05, tv), stroke: 0.7pt)
+      content((-0.18, tv), anchor: "east", text(size: 8.2pt)[$t_"volta"$])
+
+      line((-0.10, mean), (0.05, mean), stroke: 0.7pt + rgb("#EA580C"))
+      content((-0.18, mean), anchor: "east", text(size: 8.2pt, fill: rgb("#C2410C"))[$t_"volta" + T_s / 2$])
+
+      line((-0.10, peak), (0.05, peak), stroke: 0.7pt)
+      content((-0.18, peak), anchor: "east", text(size: 8.2pt)[$t_"volta" + T_s$])
+
+      // Instantes de geracao u_k e chegada t_k
+      let u1 = 0.4
+      let u2 = u1 + ts
+      let u3 = u2 + ts
+      let t1 = u1 + tv
+      let t2 = u2 + tv
+      let t3 = u3 + tv + dq // chegada atrasada por fila/fragmentacao
+
+      // Curva verde (fundo): alta taxa de atualizacao (menor piso e menor periodo)
+      let g_tv = 0.22
+      let g_ts = 0.42
+      let g_peak = g_tv + g_ts
+      for i in range(18) {
+        let x0 = i * g_ts
+        let x1 = x0 + g_ts
+        if x1 <= w {
+          line((x0, g_tv), (x1, g_peak), stroke: 0.85pt + rgb("#10B981"))
+          line((x1, g_peak), (x1, g_tv), stroke: 0.7pt + rgb("#10B981"))
+        }
+      }
+      let x_last = 18 * g_ts
+      line((x_last, g_tv), (w, g_tv + (w - x_last)), stroke: 0.85pt + rgb("#10B981"))
+
+      // Projecoes 45 graus u_k -> chegada e linhas verticais
+      line((u1, 0), (t1, tv), stroke: (paint: rgb("#64748B"), thickness: 0.6pt, dash: "dotted"))
+      line((t1, 0), (t1, tv), stroke: (paint: rgb("#94A3B8"), thickness: 0.55pt, dash: "dotted"))
+
+      line((u2, 0), (t2, tv), stroke: (paint: rgb("#64748B"), thickness: 0.6pt, dash: "dotted"))
+      line((t2, 0), (t2, tv), stroke: (paint: rgb("#94A3B8"), thickness: 0.55pt, dash: "dotted"))
+
+      line((u3, 0), (t3, tv + dq), stroke: (paint: rgb("#B45309"), thickness: 0.65pt, dash: "dotted"))
+      line((t3, 0), (t3, tv + dq), stroke: (paint: rgb("#D97706"), thickness: 0.6pt, dash: "dotted"))
+
+      // Ticks no eixo X
+      for (xv, lbl, col) in (
+        (u1, [$u_1$], rgb("#475569")),
+        (t1, [$t_1$], rgb("#B91C1C")),
+        (u2, [$u_2$], rgb("#475569")),
+        (t2, [$t_2$], rgb("#B91C1C")),
+        (u3, [$u_3$], rgb("#475569")),
+        (t3, [$t_3$], rgb("#B45309")),
+      ) {
+        line((xv, -0.09), (xv, 0.06), stroke: 0.7pt + col)
+        content((xv, -0.22), anchor: "north", text(size: 8.0pt, fill: col)[#lbl])
+      }
+
+      // Destaque horizontal t_volta = t1 - u1 abaixo do eixo X
+      line(
+        (u1 + 0.04, -0.68),
+        (t1 - 0.04, -0.68),
+        stroke: 0.65pt + rgb("#475569"),
+        mark: (start: ">", end: ">", scale: 0.35),
+      )
+      content(((u1 + t1) / 2.0, -0.92), text(size: 7.8pt, fill: rgb("#334155"))[$t_"volta"$])
+
+      // Curva vermelha: consulta periodica (nominal ate t2, atrasada em t3)
+      line((0, peak - t1), (t1, peak), stroke: 1.25pt + rgb("#DC2626"))
+      line((t1, peak), (t1, tv), stroke: 1.0pt + rgb("#DC2626"))
+      line((t1, tv), (t2, peak), stroke: 1.25pt + rgb("#DC2626"))
+      line((t2, peak), (t2, tv), stroke: 1.0pt + rgb("#DC2626"))
+      // Segmento com atraso extra (+dq) ate t3
+      line((t2, tv), (t3, peak_q), stroke: 1.25pt + rgb("#DC2626"))
+      line((t3, peak_q), (t3, tv + dq), stroke: 1.0pt + rgb("#DC2626"))
+      line((t3, tv + dq), (w, tv + dq + (w - t3)), stroke: 1.25pt + rgb("#DC2626"))
+
+      // Pontos de chegada t1, t2 (nominais) e t3 (atrasado)
+      for tx in (t1, t2) {
+        circle((tx, tv), radius: 0.06, fill: rgb("#DC2626"), stroke: 0.5pt + white)
+      }
+      circle((t3, tv + dq), radius: 0.065, fill: rgb("#D97706"), stroke: 0.5pt + white)
+
+      // Cotagem do periodo nominal Ts acima dos picos t1 e t2
+      line((t1, peak + 0.08), (t1, peak + 0.48), stroke: (paint: rgb("#94A3B8"), thickness: 0.55pt, dash: "dotted"))
+      line((t2, peak + 0.08), (t2, peak + 0.48), stroke: (paint: rgb("#94A3B8"), thickness: 0.55pt, dash: "dotted"))
+      line(
+        (t1 + 0.04, peak + 0.34),
+        (t2 - 0.04, peak + 0.34),
+        stroke: 0.7pt + rgb("#334155"),
+        mark: (start: ">", end: ">", scale: 0.38),
+      )
+      content(((t1 + t2) / 2.0, peak + 0.58), text(size: 8.0pt, fill: rgb("#1E293B"))[Período $T_s$])
+
+      // Anotacao do pico extra e da chegada obsoleta por fila/atraso em t3
+      line(
+        (t3 + 0.12, peak + 0.03),
+        (t3 + 0.12, peak_q - 0.03),
+        stroke: 0.7pt + rgb("#B45309"),
+        mark: (start: ">", end: ">", scale: 0.35),
+      )
+      content(
+        (t3 + 0.22, (peak + peak_q) / 2.0),
+        anchor: "west",
+        text(size: 7.3pt, fill: rgb("#92400E"))[Atraso de fila\ / _jitter_ ($+delta$)],
+      )
+
+      // Cotagens verticais a direita: piso de transporte e retencao nominal
+      let bx = w + 0.25
+      line((bx, 0.05), (bx, tv - 0.05), stroke: 0.7pt + rgb("#475569"), mark: (start: ">", end: ">", scale: 0.38))
+      content((bx + 0.16, tv / 2.0), anchor: "west", text(size: 7.6pt, fill: rgb("#334155"))[Piso de\ transporte])
+
+      line((bx, tv + 0.05), (bx, peak - 0.05), stroke: 0.7pt + rgb("#DC2626"), mark: (start: ">", end: ">", scale: 0.38))
+      content((bx + 0.16, mean), anchor: "west", text(size: 7.6pt, fill: rgb("#B91C1C"))[Retenção\ ($T_s$)])
+
+      // Legenda autoajustavel no canto superior direito (sem vazamento de texto)
+      content(
+        (w + 1.55, h + 0.05),
+        anchor: "north-east",
+        box(
+          fill: rgb("#FFFFFF"),
+          stroke: 0.55pt + rgb("#CBD5E1"),
+          radius: 2.5pt,
+          inset: (x: 6pt, y: 4.5pt),
+          grid(
+            columns: (auto, auto),
+            column-gutter: 5pt,
+            row-gutter: 4pt,
+            align: horizon,
+            box(width: 13pt, height: 1.4pt, fill: rgb("#DC2626")),
+            text(size: 7.4pt)[Consulta periódica (maior $t_"volta"$ e $T_s$)],
+            box(width: 13pt, height: 1.1pt, fill: rgb("#10B981")),
+            text(size: 7.4pt)[Alta taxa de atualização (menor $t_"volta"$ e $T_s$)],
+          ),
+        ),
+      )
+    })
+    #fonte([Elaborado pelo autor (2026), com base em #citeonline(<kaul2012realtime>) e #citeonline(<yates2021aoi_survey>).])
+  ],
+) <fig-aoi-conceito>
 
 Quando a taxa de atualização dos sensores é inferior à taxa de quadros do HMD (como #c.f_legado~Hz frente a #c.f_hmd_90~Hz), motores gráficos recorrem a interpolação entre amostras passadas ou a predição de curto prazo. A interpolação produz movimento visualmente suave, mas impõe uma janela fixa adicional de atraso ($T_"interp" = T_s$); a predição linear com tratamento circular (`359°` $arrow.r$ `0°`) evita essa janela extra, mas amplifica erros sob acelerações rápidas ou mudanças bruscas no guidão e não elimina o atraso físico nem o _jitter_ do transporte.
 

@@ -413,12 +413,14 @@
       if w <= avail {
         align(center)[#full]
       } else {
-        let pw = measure(prefix).width
+        let prefix-trim = strong[#it.supplement #it.counter.display(
+            it.numbering,
+          ) –]
         grid(
-          columns: (pw, 1fr),
-          column-gutter: 0pt,
+          columns: (auto, 1fr),
+          column-gutter: 0.26em,
           align: (left + top, left + top),
-          prefix, par(justify: true, first-line-indent: 0pt)[#it.body],
+          prefix-trim, par(justify: true, first-line-indent: 0pt)[#it.body],
         )
       }
     }

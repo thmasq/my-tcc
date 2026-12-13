@@ -1,5 +1,5 @@
 #import "../fixos/template.typ": *
-#import "dados_experimentos.typ": c, der, fmt
+#import "dados_experimentos.typ": c, der, fmt, fonte
 
 = Introdução <cap:introducao>
 
@@ -7,7 +7,16 @@
 
 O ciclismo assistido por eletroestimulação funcional (_Functional Electrical Stimulation Cycling_, FES-Cycling) aplica pulsos elétricos sincronizados ao movimento do pedal para viabilizar o exercício ativo dos membros inferiores em pessoas com lesão medular espinhal (LME). A literatura registra ganhos cardiovasculares, metabólicos e musculoesqueléticos decorrentes dessa terapia @vanderscheer2021fes, apoiados por plataformas instrumentadas de engenharia de reabilitação @bo2017cycling. Na prática clínica, contudo, o tratamento convive com a fadiga muscular precoce induzida pela estimulação @ibitoye2016fatigue e com a monotonia de sessões repetitivas, motivando a combinação do ciclismo terapêutico com ambientes de Realidade Virtual (RV) e jogos sérios (_exergames_) #cites(<duffell2019icycle>, <rojo2023pedaleovr>).
 
-Nesse contexto, #citeonline(<sousa2026>) desenvolveu na Universidade de Brasília a plataforma V-FES-Cycling, que acopla um triciclo reclinado baseado no estimulador aberto HCFES @coelho_magalhaes2022hcfes a um _exergame_ implementado na _Unreal Engine_ 5.4.4, com suporte a modo imersivo (capacete HTC Vive Pro 2 operando a #c.f_hmd_90~Hz) e modo não imersivo. Na arquitetura operacional atual, o microcontrolador `STM32F765` da placa HCFES gera, temporiza e sincroniza localmente os pulsos bifásicos nos #c.fes_canais_fisicos canais físicos de corrente (#c.fes_saidas saídas selecionáveis `1L`/`1R` a `4L`/`4R`). O computador que executa a RV consulta periodicamente os sensores do triciclo (ângulo do pedal, cadência e direção do guidão) a #c.f_legado~Hz por meio do protocolo Modbus RTU #cites(<modbus_app_v11b3>, <modbus_serial_v102>) sobre um módulo Bluetooth Clássico `HC-05`, enviando parâmetros de estimulação somente quando o operador os modifica.
+Nesse contexto, #citeonline(<sousa2026>) desenvolveu na Universidade de Brasília a plataforma V-FES-Cycling (@fig-plataforma-vfes), que acopla um triciclo reclinado baseado no estimulador aberto HCFES @coelho_magalhaes2022hcfes a um _exergame_ implementado na _Unreal Engine_ 5.4.4, com suporte a modo imersivo (capacete HTC Vive Pro 2 operando a #c.f_hmd_90~Hz) e modo não imersivo. Na arquitetura operacional atual, o microcontrolador `STM32F765` da placa HCFES gera, temporiza e sincroniza localmente os pulsos bifásicos nos #c.fes_canais_fisicos canais físicos de corrente (#c.fes_saidas saídas selecionáveis `1L`/`1R` a `4L`/`4R`). O computador que executa a RV consulta periodicamente os sensores do triciclo (ângulo do pedal, cadência e direção do guidão) a #c.f_legado~Hz por meio do protocolo Modbus RTU #cites(<modbus_app_v11b3>, <modbus_serial_v102>) sobre um módulo Bluetooth Clássico `HC-05`, enviando parâmetros de estimulação somente quando o operador os modifica.
+
+#figure(
+  kind: image,
+  caption: [Visão geral física e arquitetura original da plataforma V-FES-Cycling, integrando o triciclo adaptado, a placa estimuladora HCFES (escravo Modbus) e o módulo de Realidade Virtual na _Unreal Engine_ 5 (mestre)],
+  [
+    #image("../figuras/imagem1.png", width: 100%)
+    #fonte([#citeonline(<sousa2026>).])
+  ],
+) <fig-plataforma-vfes>
 
 == Descrição do Problema
 

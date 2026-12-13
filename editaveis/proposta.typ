@@ -1,4 +1,5 @@
 #import "../fixos/template.typ": *
+#import "@preview/zap:0.6.0"
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge, node
 #import "dados_experimentos.typ": c, der, fmt, fmt-signed, fonte, stroke-ibge
 
@@ -77,8 +78,127 @@ A proposta arquitetural organiza-se em três frentes complementares (@sec-frente
 A evolução na camada da _Unreal Engine_ 5.4.4 endereça simultaneamente robustez de concorrência, fidelidade temporal da animação e desacoplamento de plataforma, dividindo-se em três componentes:
 
 1. *Consolidação da concorrência e do ciclo assíncrono:* consolidação do modelo sem bloqueio da `GameThread` introduzido no _patch_ da @sec-auditoria-ue5 (`SerialLock` restrito ao _handle_ do dispositivo em segundo plano, cópia local via `ExtractReadRegisters`, transferência por `MoveTemp`, guarda atômica `bInputReadInFlight`, `CancelIoEx` no encerramento e eliminação de pausas artificiais). Além das leituras periódicas `FC 0x04`, o escalonamento de escritas `FC 0x10` (configuração FES) deverá ser serializado com prioridade explícita sem bloquear o laço de renderização.
-2. *Interface abstrata de transporte e remoção de `Windows.h`:* atualmente, `UModbusRTUMasterComponent` concentra no mesmo módulo o enquadramento Modbus RTU, o gerenciamento de porta serial via API `Windows.h` e a notificação aos Blueprints do jogo @sousa2026. Propõe-se isolar o transporte físico atrás de uma interface C++ abstrata (`IFesTransport`) com operações mínimas de abertura, encerramento, envio assíncrono e entrega de estado mais recente. A lógica de jogo, a interface clínica e o registro em `.csv` passam a consumir apenas essa abstração. O adaptador serial do Windows permanece isolado em módulo específico de plataforma, permitindo incorporar adaptadores alternativos (POSIX/Linux, BLE nativo ou USB HID) sem alterar o restante do projeto e viabilizando a preparação para capacetes autônomos baseados em Android, como o Meta Quest 3 @sousa2026.
+2. *Interface abstrata de transporte e remoção de `Windows.h`:* atualmente, `UModbusRTUMasterComponent` concentra no mesmo módulo o enquadramento Modbus RTU, o gerenciamento de porta serial via API `Windows.h` e a notificação aos Blueprints do jogo @sousa2026. Propõe-se isolar o transporte físico atrás de uma interface C++ abstrata (`IFesTransport`), conforme ilustrado na @fig-arq-ifestransport, com operações mínimas de abertura (`Open`), encerramento (`Close`), envio assíncrono (`SendAsync`), entrega de estado mais recente (`TryConsumeLatest`) e consulta de saúde do enlace (`GetLinkHealth`). A lógica de jogo, a interface clínica e o registro em `.csv` passam a consumir apenas essa abstração. O adaptador serial do Windows (`FWinSerialModbusAdapter`) permanece isolado em módulo específico de plataforma, permitindo incorporar adaptadores alternativos (`FBleFesAdapter` para BLE nativo em Android/Linux ou `FUsbHidFesAdapter` para USB HID) sem alterar o restante do projeto e viabilizando a preparação para capacetes autônomos baseados em Android, como o Meta Quest 3 @sousa2026.
 3. *Tratamento temporal de telemetria e detecção de expiração:* no modelo de consulta a #c.f_legado~Hz com HMD a #c.f_hmd_90~Hz, cada amostra é consumida por cerca de dois quadros visuais consecutivos. A #c.rpm_ref~RPM (#fmt(der.deg_per_s_ref, digits: 0)°/s), uma taxa de recepção de 40 a #c.f_legado~Hz espaça amostras sucessivas em #fmt(der.deg_step_40hz)° a #fmt(der.deg_step_45hz)°. A arquitetura prevê um módulo configurável de condicionamento temporal na `GameThread` para comparar experimentalmente duas estratégias com tratamento de ângulo circular (`359°` $arrow.r$ `0°`): interpolação entre amostras consecutivas (custo adicional de $T_"interp" = #fmt(der.t_legado_ms) " ms"$) e predição linear de curto prazo baseada na cadência medida. O módulo incorpora ainda um carimbo de idade da última amostra válida para sinalizar perda de comunicação (_staleness_) à interface do operador.
+
+#figure(
+  kind: image,
+  caption: [Arquitetura proposta de desacoplamento de transporte na _Unreal Engine_ 5.4.4 via interface `IFesTransport` e adaptadores substituíveis],
+  [
+    #set par(leading: 0.65em, spacing: 0.65em, first-line-indent: 0pt, justify: false)
+    #zap.cetz.canvas(length: 0.98cm, {
+      import zap.cetz.draw: content, line, rect
+
+      // Camada superior: nucleo independente de sistema operacional
+      rect(
+        (0.0, 3.05),
+        (14.6, 8.85),
+        fill: rgb("#F8FAFC"),
+        stroke: (paint: rgb("#94A3B8"), thickness: 0.65pt, dash: "dashed"),
+        radius: 0.12,
+      )
+      content(
+        (7.3, 8.56),
+        text(size: 8.1pt, weight: "bold", fill: rgb("#334155"))[Núcleo independente de sistema operacional (C++ / _GameThread_, sem `Windows.h`)],
+      )
+
+      // Linha 1: consumidores da aplicacao
+      rect((0.3, 6.80), (4.35, 8.20), fill: rgb("#EFF6FF"), stroke: 0.75pt + rgb("#1D4ED8"), radius: 0.08)
+      content(
+        (2.325, 7.50),
+        align(center, text(size: 7.9pt)[*Blueprints do _Exergame_*\ Avatar (`Control Rig`),\ física e interface clínica]),
+      )
+
+      rect((5.30, 6.80), (9.35, 8.20), fill: rgb("#EFF6FF"), stroke: 0.75pt + rgb("#1D4ED8"), radius: 0.08)
+      content(
+        (7.325, 7.50),
+        align(center, text(size: 7.9pt)[*Condicionamento Temporal*\ Ângulo circular (`359°` $arrow.r$ `0°`),\ suavização e _staleness_]),
+      )
+
+      rect((10.25, 6.80), (14.30, 8.20), fill: rgb("#EFF6FF"), stroke: 0.75pt + rgb("#1D4ED8"), radius: 0.08)
+      content(
+        (12.275, 7.50),
+        align(center, text(size: 7.9pt)[*Registro e Diagnóstico*\ Coleta `.csv`, `FrameTime`\ e estado do enlace]),
+      )
+
+      // Linha 2: fachada de comunicacao
+      rect((2.3, 4.95), (12.3, 6.10), fill: rgb("#FFFFFF"), stroke: 0.8pt + rgb("#334155"), radius: 0.08)
+      content(
+        (7.3, 5.525),
+        align(center, text(size: 8.0pt)[*`UModbusRTUMasterComponent`* (fachada desacoplada)\ Enquadramento Modbus (`FC 0x04` / `FC 0x10`), guarda `bInputReadInFlight` e `MoveTemp`]),
+      )
+
+      // Linha 3: interface abstrata
+      rect((2.3, 3.25), (12.3, 4.32), fill: rgb("#DBEAFE"), stroke: 1.0pt + rgb("#1D4ED8"), radius: 0.08)
+      content(
+        (7.3, 3.785),
+        align(center, text(size: 8.0pt)[`<<interface>>` *`IFesTransport`*\ `Open()` $dot.c$ `Close()` $dot.c$ `SendAsync()` $dot.c$ `TryConsumeLatest()` $dot.c$ `GetLinkHealth()`]),
+      )
+
+      // Fluxos internos no nucleo
+      // Condicionamento -> Blueprints
+      line((5.30, 7.50), (4.35, 7.50), stroke: 0.75pt + rgb("#1D4ED8"), mark: (end: ">", scale: 0.42))
+      content((4.825, 7.78), text(size: 7.2pt, fill: rgb("#1E40AF"))[Estado])
+
+      // Blueprints -> Fachada (Comandos FES)
+      line((3.4, 6.80), (3.4, 6.10), stroke: 0.75pt + rgb("#334155"), mark: (end: ">", scale: 0.42))
+      content((3.25, 6.45), anchor: "east", text(size: 7.4pt, fill: rgb("#334155"))[Comandos FES])
+
+      // Fachada -> Condicionamento (Amostras)
+      line((7.3, 6.10), (7.3, 6.80), stroke: 0.75pt + rgb("#1D4ED8"), mark: (end: ">", scale: 0.42))
+      content((7.46, 6.45), anchor: "west", text(size: 7.4pt, fill: rgb("#1E40AF"))[Amostras])
+
+      // Fachada -> Registro (Metricas)
+      line((11.2, 6.10), (11.2, 6.80), stroke: 0.75pt + rgb("#334155"), mark: (end: ">", scale: 0.42))
+      content((11.36, 6.45), anchor: "west", text(size: 7.4pt, fill: rgb("#334155"))[Métricas])
+
+      // Fachada -> Interface (depende de)
+      line((7.3, 4.95), (7.3, 4.32), stroke: 0.8pt + rgb("#1D4ED8"), mark: (end: ">", scale: 0.45))
+      content((7.46, 4.64), anchor: "west", text(size: 7.5pt, fill: rgb("#1E40AF"))[consome abstração])
+
+      // Camada inferior: adaptadores especificos de plataforma
+      rect(
+        (0.0, 0.0),
+        (14.6, 2.42),
+        fill: rgb("#FAFAF9"),
+        stroke: (paint: rgb("#94A3B8"), thickness: 0.65pt, dash: "dashed"),
+        radius: 0.12,
+      )
+      content(
+        (7.3, 0.24),
+        text(size: 8.0pt, weight: "bold", fill: rgb("#475569"))[Adaptadores de transporte substituíveis (dependências restritas à plataforma-alvo)],
+      )
+
+      // Card 1: Windows Serial
+      rect((0.3, 0.52), (4.5, 2.22), fill: rgb("#FEF3C7"), stroke: 0.8pt + rgb("#B45309"), radius: 0.08)
+      content(
+        (2.4, 1.37),
+        align(center, text(size: 7.7pt)[*`FWinSerialModbusAdapter`*\ API `Windows.h` / porta COM\ `HC-05` $dot.c$ `SerialLock` $dot.c$ `CancelIoEx`\ _Nível 1 (plataforma atual)_]),
+      )
+
+      // Card 2: BLE Nativo
+      rect((5.2, 0.52), (9.4, 2.22), fill: rgb("#ECFDF5"), stroke: 0.8pt + rgb("#047857"), radius: 0.08)
+      content(
+        (7.3, 1.37),
+        align(center, text(size: 7.7pt)[*`FBleFesAdapter`*\ BLE nativo (Android / Linux)\ Sem porta COM ou _dongle_\ _Nível 2 (preparo standalone)_]),
+      )
+
+      // Card 3: USB HID
+      rect((10.1, 0.52), (14.3, 2.22), fill: rgb("#FDF2F8"), stroke: 0.8pt + rgb("#BE185D"), radius: 0.08)
+      content(
+        (12.2, 1.37),
+        align(center, text(size: 7.7pt)[*`FUsbHidFesAdapter`*\ USB HID _Vendor-Defined_\ Semântica de estado (1~ms)\ _Nível 3 (condicional)_]),
+      )
+
+      // Setas tracejadas de realizacao UML (implementa IFesTransport)
+      line((2.4, 2.22), (2.4, 2.74), (4.3, 2.74), (4.3, 3.25), stroke: (paint: rgb("#475569"), thickness: 0.75pt, dash: "dashed"), mark: (end: ">", fill: white, scale: 0.55))
+      line((7.3, 2.22), (7.3, 3.25), stroke: (paint: rgb("#475569"), thickness: 0.75pt, dash: "dashed"), mark: (end: ">", fill: white, scale: 0.55))
+      line((12.2, 2.22), (12.2, 2.74), (10.3, 2.74), (10.3, 3.25), stroke: (paint: rgb("#475569"), thickness: 0.75pt, dash: "dashed"), mark: (end: ">", fill: white, scale: 0.55))
+      content((7.46, 2.74), anchor: "west", text(size: 7.4pt, fill: rgb("#475569"))[implementa])
+    })
+    #fonte([Elaborado pelo autor (2026).])
+  ],
+) <fig-arq-ifestransport>
 
 == Frente de Firmware e Segurança Clínica Local no STM32F765 <sec-frente-stm32>
 
